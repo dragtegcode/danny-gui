@@ -1235,7 +1235,10 @@ end
 local currentPage = "home"
 local pageFrames = {home = HomePage, farm = FarmPage, qol = QOLPage, guisettings = GUISettingsPage, teleportspectate = TeleportSpectatePage, teleports = Pages:FindFirstChild("TeleportsPage"), bosses = nil, npcquests = nil}
 local function showPage(name)
-	if name == "bosses" and Settings._ensureBossCards then pcall(Settings._ensureBossCards) end
+if name == "bosses" then
+		if Settings._ensureBossCards then pcall(Settings._ensureBossCards) end
+		if Settings._themeBossesPage then task.defer(Settings._themeBossesPage) end
+	end
 	if name == "npcquests" and Settings._ensureQuestCards then pcall(Settings._ensureQuestCards) end
 	if name == currentPage then return end
 	local outgoing = pageFrames[currentPage]
@@ -8729,51 +8732,29 @@ listFrame.Parent = spotsCard
 
 local rebuildSpots
 
--- own box for the pinned spots, sits right under the Custom Teleports Saved box
-local pvpCard = createCard(100, 2, spotsCard.Parent)
-cardHeader(pvpCard, "\226\154\148\239\184\143  PVP SPOTS")
-local pvpList = Instance.new("Frame")
-pvpList.BackgroundTransparency = 1
-pvpList.BorderSizePixel = 0
-pvpList.Position = UDim2.new(0, 14, 0, 44)
-pvpList.Size = UDim2.new(1, -28, 0, 62)
-pvpList.Parent = pvpCard
-
--- ---------- pinned preset spots: TP + WAYPOINT buttons, no X ----------
--- (kept in one table so the script doesn't run out of local variables)
+-- Waypoint engine only (PVP spots section removed). Shared with Bosses page.
 local SP = {active = nil}
-Settings.SP = SP -- shared so the Bosses page can use the same waypoint
-SP.PRESETS = {"Durana PVP BIG", "Durana PVP Spot", "Fort Melo PVP Spot", "Snow PVP", "Akatsuki PVP Spot"}
+Settings.SP = SP
+SP.PRESETS = {}
 SP.key = function(s) return (tostring(s):lower():gsub("[^%w]", "")) end
 SP.byKey, SP.order = {}, {}
-for i, nm in ipairs(SP.PRESETS) do
-    SP.byKey[SP.key(nm)] = nm
-    SP.order[nm] = i
-end
--- old saved name "Akatski PVP" (and spelling variants) becomes the pinned "Akatsuki PVP Spot", keeping its coordinates
-for _, old in ipairs({"Akatski PVP", "Akatski PVP Spot", "Akatsuki PVP"}) do
-    SP.byKey[SP.key(old)] = "Akatsuki PVP Spot"
-end
-SP.canon = function(name) return SP.byKey[SP.key(name)] end
-
--- makes sure every preset exists; an already-saved spot with the same name keeps its coordinates
--- (and gets the clean name, e.g. "Durana PVP SPot" -> "Durana PVP Spot")
+SP.canon = function(name) return nil end -- no pinned presets
+SP.OLD_PVP = {
+    "duranapvpbig", "duranapvpspot", "fortmelopvpspot", "snowpvp",
+    "akatsukipvpspot", "akatskipvp", "akatskipvpspot", "akatsukipvp",
+}
+-- Drop old PVP preset entries from saved spots so the section stays gone
 SP.ensure = function()
     for i = #S.spots, 1, -1 do
         local e = S.spots[i]
         local k = SP.key(e.name)
-        if k == "hereyes" or (e.unset and not SP.byKey[k]) then table.remove(S.spots, i) end
-    end
-    local have = {}
-    for _, sp in ipairs(S.spots) do
-        local c = SP.canon(sp.name)
-        if c then
-            sp.name = c
-            have[c] = true
+        local drop = (e.unset == true) or (k == "hereyes")
+        if not drop then
+            for _, ok in ipairs(SP.OLD_PVP) do
+                if k == ok then drop = true break end
+            end
         end
-    end
-    for _, nm in ipairs(SP.PRESETS) do
-        if not have[nm] then table.insert(S.spots, {name = nm, unset = true}) end
+        if drop then table.remove(S.spots, i) end
     end
 end
 
@@ -8911,61 +8892,21 @@ end
 
 rebuildSpots = function()
     for _, ch in ipairs(listFrame:GetChildren()) do ch:Destroy() end
-    for _, ch in ipairs(pvpList:GetChildren()) do ch:Destroy() end
     SP.ensure()
     SP.rows = {}
-    local pinned, custom = {}, {}
+    -- all remaining spots are custom (PVP section removed)
+    local custom = {}
     for _, sp in ipairs(S.spots) do
-        if SP.canon(sp.name) then pinned[#pinned + 1] = sp else custom[#custom + 1] = sp end
+        if sp.x ~= nil then custom[#custom + 1] = sp end
     end
-    table.sort(pinned, function(a, b) return SP.order[a.name] < SP.order[b.name] end)
 
-    local PIN_H, ROW_H = 62, 32
+    local ROW_H = 32
     local customH = (#custom > 0) and (#custom * ROW_H) or 30
-    local total = customH
-    listFrame.Size = UDim2.new(1, -28, 0, total)
-    spotsCard.Size = UDim2.new(1, 0, 0, 80 + total + 10)
-    local pinTotal = #pinned * PIN_H
-    pvpList.Size = UDim2.new(1, -28, 0, pinTotal)
-    pvpCard.Size = UDim2.new(1, 0, 0, 44 + pinTotal + 8)
+    listFrame.Size = UDim2.new(1, -28, 0, customH)
+    spotsCard.Size = UDim2.new(1, 0, 0, 80 + customH + 10)
 
     local y = 0
-    for _, sp in ipairs(pinned) do
-        local isSet = sp.x ~= nil
-        SP.mkHL(pvpList, y, PIN_H - 6, sp)
-        mkLabel(pvpList, isSet and sp.name or (sp.name .. "  (not set)"), UDim2.new(0, 2, 0, y), UDim2.new(1, -4, 0, 24), 16, isSet and CREAM or DIM, FONT_B)
-        if isSet then
-            local tp = mkButton(pvpList, "TP", UDim2.new(0.62, 3, 0, y + 27), UDim2.new(0.38, -3, 0, 28), nil, nil, 15)
-            local active = SP.active and SP.active.sp == sp
-            local wp = mkButton(pvpList, active and "CLEAR WAYPOINT" or "WAYPOINT", UDim2.new(0, 0, 0, y + 27), UDim2.new(0.62, -3, 0, 28), active and BTN_RED or nil, active and BTN_RED_HOVER or nil, 15)
-            tp.MouseButton1Click:Connect(function()
-                local root = rootOf()
-                if root then pcall(function() root.CFrame = CFrame.new(sp.x, sp.y, sp.z) end) end
-            end)
-            wp.MouseButton1Click:Connect(function()
-                if SP.active and SP.active.sp == sp then
-                    SP.clear()
-                else
-                    SP.start(sp)
-                end
-                rebuildSpots()
-            end)
-        else
-            local setBtn = mkButton(pvpList, "Set here", UDim2.new(0, 0, 0, y + 27), UDim2.new(1, 0, 0, 28), nil, nil, 15)
-            setBtn.MouseButton1Click:Connect(function()
-                local root = rootOf()
-                if not root then return end
-                local p = root.Position
-                sp.x, sp.y, sp.z, sp.unset = p.X, p.Y, p.Z, nil
-                rebuildSpots()
-                Settings.save()
-            end)
-        end
-        y = y + PIN_H
-    end
-
-    y = 0
-    if #custom == 0 then
+if #custom == 0 then
         local e = mkLabel(listFrame, "Your own spots show here. Stand somewhere, then press Save here.", UDim2.new(0, 2, 0, y), UDim2.new(1, -4, 0, 30), 14, DIM, FONT)
         e.TextWrapped = true
         e.TextTruncate = Enum.TextTruncate.None
@@ -11089,6 +11030,29 @@ xpcall(function()
 	local RESPAWN_MIN, RESPAWN_MAX = 15 * 60, 30 * 60 -- guide estimate only (NOT game data)
 	local BIG_HP = 2000                                -- unknown NPCs with at least this MaxHealth show in "Big NPCs near you"
 	local SAVE_FILE = "DannyGui_BossTracker.json"
+	-- ============================================================
+	-- GLOBAL BOSS TPS (shipped in the script = same for EVERY player)
+	-- Fill this table with coords from F9 printout, e.g.:
+	--   ["Manda"] = {1532.80, -490.10, 1150.90},
+	-- ============================================================
+		local GLOBAL_BOSS_TPS = {
+		["Hyuga Boss (Neji)"] = {-674.9, -359.9, -773.4},
+		["Chakra Knight"] = {2661.4, -125.5, -1057.7},
+		["Wooden Golem"] = {-4672.2, 336.9, -2947.9},
+		["Tairock (Rock Lee)"] = {-121.1, -206.9, -1071.1},
+		["Manda"] = {1533.2, -536.0, 810.2},
+		["Lavarossa"] = {-563.8, -314.1, -192.2},
+		["Lava Snake"] = {2391.2, -549.0, -13797.6},
+		["The Ringed Samurai"] = {4490.4, 12.6, -10097.5},
+		["The Barbarian"] = {-591.3, -134.0, -98.3},
+		["Barbarit The Rose"] = {-1031.2, 260.8, -1528.3},
+		["Cratos"] = {-625.0, -219.0, 886.6},
+		["Haku Boss"] = {-2511.8, 157.7, -3072.5},
+		["One-Tailed Shukaku"] = {1987.5, -125.4, -1189.8},
+		["Two-Tailed Matatabi"] = {238.4, -147.6, -2659.7},
+		["Three-Tailed Isobu"] = {-3410.6, -389.1, -719.0},
+	}
+
 	local CARD_H = 160
 	local running = true
 
@@ -11210,13 +11174,19 @@ xpcall(function()
 	local function saveHomes()
 		local wrote = false
 		pcall(function()
-			if not writefile then return end
-			local data = { place = game.PlaceId, homes = {}, tps = {} }
+			local data = { place = game.PlaceId, homes = {}, tps = {}, wps = {}, ver = 3 }
+			local n = 0
 			for i, b in ipairs(BOSSES) do
-				local h = ST[i].home
-				if h then data.homes[b.key] = { h.X, h.Y, h.Z } end
 				local t = ST[i].tp
-				if t then data.tps[b.key] = { t.X, t.Y, t.Z } end
+				if t then
+					data.tps[b.key] = { t.X, t.Y, t.Z }
+					n = n + 1
+				end
+				local w = ST[i].wp
+				if w then
+					data.wps[b.key] = { w.X, w.Y, w.Z }
+					n = n + 1
+				end
 			end
 			local prev = Settings.readJson(SAVE_FILE)
 			if type(prev) == "table" then
@@ -11227,27 +11197,72 @@ xpcall(function()
 				others[tostring(game.PlaceId)] = nil
 				data.others = others
 			end
-			wrote = Settings.writeJson(SAVE_FILE, data)
+			wrote = Settings.writeJson(SAVE_FILE, data) == true
+			-- always mirror into getgenv bag so it survives even without writefile
+			pcall(function()
+				local ge = (getgenv and getgenv()) or _G
+				ge._DannyBossTPs = data.tps
+			end)
+			print(string.format("[DannyGui] Boss TPs saved (%d bosses). File: %s", n, SAVE_FILE))
 		end)
 		return wrote
 	end
-	pcall(function()
-		do
-			local data = Settings.readJson(SAVE_FILE)
-			if type(data) == "table" and data.place ~= game.PlaceId and type(data.others) == "table" then
-				data = data.others[tostring(game.PlaceId)]
+	-- Print every saved boss TP so you can copy/paste and send them
+	local function printBossTPs()
+		print("========== DANNY GUI BOSS COORDS (copy ALL of this) ==========")
+		print("-- Paste into GLOBAL_BOSS_TPS in the script for permanent everyone:")
+		print("local GLOBAL_BOSS_TPS = {")
+		for i, b in ipairs(BOSSES) do
+			local t, w = ST[i].tp, ST[i].wp
+			if t then
+				print(string.format('\t["%s"] = {%.2f, %.2f, %.2f},', b.name, t.X, t.Y, t.Z))
 			end
-			if type(data) == "table" and (data.place == game.PlaceId or data.place == nil) and type(data.homes) == "table" then
-				for i, b in ipairs(BOSSES) do
-					local h = data.homes[b.key]
-					if type(h) == "table" and tonumber(h[1]) and tonumber(h[2]) and tonumber(h[3]) then
-						ST[i].home = Vector3.new(tonumber(h[1]), tonumber(h[2]), tonumber(h[3]))
-					end
-					local t = type(data.tps) == "table" and data.tps[b.key]
-					if type(t) == "table" and tonumber(t[1]) and tonumber(t[2]) and tonumber(t[3]) then
-						ST[i].tp = Vector3.new(tonumber(t[1]), tonumber(t[2]), tonumber(t[3]))
-					end
-				end
+			if w and (not t or (w - t).Magnitude > 1) then
+				print(string.format('\t["%s_WP"] = {%.2f, %.2f, %.2f},', b.name, w.X, w.Y, w.Z))
+			end
+		end
+		print("}")
+		print("================================================================")
+		for i, b in ipairs(BOSSES) do
+			local t, w = ST[i].tp, ST[i].wp
+			print(string.format("%s | TP: %s | WP: %s", b.name,
+				t and string.format("%.1f,%.1f,%.1f", t.X, t.Y, t.Z) or "none",
+				w and string.format("%.1f,%.1f,%.1f", w.X, w.Y, w.Z) or "none"))
+		end
+		print("================================================================")
+	end
+	Settings.printBossTPs = printBossTPs
+	Settings.saveBossTPs = saveHomes
+	pcall(function()
+		ScreenGui.Destroying:Connect(function()
+			pcall(saveHomes)
+			pcall(printBossTPs)
+		end)
+	end)
+	task.spawn(function()
+		while not Settings.stopped do
+			task.wait(8)
+			pcall(saveHomes)
+		end
+	end)
+	-- ONLY GLOBAL_BOSS_TPS (permanent for every player). Personal JSON is ignored for bosses.
+	-- Old saves / learned homes are wiped so nothing leftover shows up.
+	pcall(function()
+		for i, b in ipairs(BOSSES) do
+			ST[i].home = nil
+			ST[i].tp = nil
+			ST[i].wp = nil
+			local g = GLOBAL_BOSS_TPS[b.name]
+			if type(g) == "table" and tonumber(g[1]) and tonumber(g[2]) and tonumber(g[3]) then
+				local v = Vector3.new(tonumber(g[1]), tonumber(g[2]), tonumber(g[3]))
+				ST[i].tp = v
+				ST[i].wp = v
+				b.pos = v
+			end
+			-- optional separate WP table entry: GLOBAL_BOSS_TPS[name.."_WP"]
+			local gw = GLOBAL_BOSS_TPS[b.name .. "_WP"]
+			if type(gw) == "table" and tonumber(gw[1]) then
+				ST[i].wp = Vector3.new(tonumber(gw[1]), tonumber(gw[2]), tonumber(gw[3]))
 			end
 		end
 	end)
@@ -11539,9 +11554,11 @@ xpcall(function()
 				st.dist = (pp and aliveRec.lastPos) and (pp - aliveRec.lastPos).Magnitude or nil
 				st.lastSeenAlive = now
 				st.raw = readRaw(aliveRec.model, aliveRec.hum)
-				if not st.home and not BOSSES[i].atHome and aliveRec.lastPos and aliveRec.mh and aliveRec.mh > 0
+				-- auto-learn home disabled: you set global TP/WP yourself with SET TP
+				-- (tracker still uses live position while the boss is alive)
+				if false and not st.home and not BOSSES[i].atHome and aliveRec.lastPos and aliveRec.mh and aliveRec.mh > 0
 					and aliveRec.hp / aliveRec.mh >= 0.95 then
-					st.home = aliveRec.lastPos -- learned: boss seen at full HP = its spawn spot
+					st.home = aliveRec.lastPos
 					dirtySave = true
 				end
 			else
@@ -11918,130 +11935,111 @@ xpcall(function()
 			addHover(bb, color, hover)
 			return bb
 		end
-		local WP_POS, WP_SIZE = UDim2.new(0, 0, 0, 0), UDim2.new(0.62, -3, 0, 28)
-		local wpb = bossBtn("WAYPOINT", WP_POS, WP_SIZE, BTN, BTN_HOVER, true)          -- normal
-		local wpr = bossBtn("CLEAR WAYPOINT", WP_POS, WP_SIZE, BTN_RED, BTN_RED_HOVER, true) -- active (red, like Teleports)
-		wpr.Visible = false
-		c.wpBtn = wpb
-		local function wpShown() return c.wpActive and wpr or wpb end
-		c.setWp = function(active, has)
-			c.wpActive, c.wpHas = active, has
-			wpr.Visible = active and true or false
-			wpb.Visible = not active
-			wpb.Text = "WAYPOINT"
-			wpb.TextTransparency = has and 0 or 0.45 -- dimmed (not recolored) when no spot is known yet
-		end
-		local function onWp()
-			local SP = Settings.SP
-			if not SP then
-				wpShown().Text = "Waypoint not available"
-				return
-			end
-			if SP.active and SP.active.sp == c.wp then
-				SP.clear()
-				c.setWp(false, c.wpHas)
-				return
-			end
-			local st = ST[i]
-			local pos = (st.alive and st.pos) or st.home or st.tp
-			if not pos then
-				wpb.Text = "Mark a spawn spot first"
-				task.delay(1.8, function() c.setWp(c.wpActive, c.wpHas) end)
-				return
-			end
-			c.wp.x, c.wp.y, c.wp.z = pos.X, pos.Y, pos.Z
-			local cp = Settings.nearestChakra and Settings.nearestChakra(pos)
-			c.wpBase = c.wpBase or c.wp.name or ""
-			c.wp.name = cp and ("TAKE " .. cp:upper() .. " → " .. c.wpBase) or c.wpBase
-			SP.start(c.wp)
-			c.setWp(true, true)
-			if cp then
-				wpr.Text = "TAKE " .. cp:upper()
-				task.delay(5, function()
-					if c.wpActive then wpr.Text = "CLEAR WAYPOINT" end
-				end)
-			end
-		end
-		wpb.MouseButton1Click:Connect(onWp)
-		wpr.MouseButton1Click:Connect(onWp)
+-- Layout: [ TP ] [ WP ] only — coords are global/permanent
+		local TP_POS = UDim2.new(0, 0, 0, 0)
+		local TP_SIZE = UDim2.new(0.50, -2, 0, 28)
+		local WP_POS = UDim2.new(0.50, 1, 0, 0)
+		local WP_SIZE = UDim2.new(0.50, -1, 0, 28)
 
-		-- TP button (right): teleports to the spot you saved. First tap saves where you stand.
-		local tpb = bossBtn("SET TP", UDim2.new(0.62, 3, 0, 0), UDim2.new(0.38, -3, 0, 28), BTN, BTN_HOVER, false)
-		c.tpBtn = tpb
+		local tpb = bossBtn("TP", TP_POS, TP_SIZE, BTN, BTN_HOVER, false)
+		local wpb = bossBtn("WP", WP_POS, WP_SIZE, BTN, BTN_HOVER, false)
+		c.tpBtn, c.wpBtn = tpb, wpb
+
 		c.setTp = function(has)
 			c.tpHas = has
-			tpb.Text = has and "TP" or "SET TP"
+			tpb.Text = "TP"
 			tpb.TextTransparency = has and 0 or 0.45
 		end
+		c.setWp = function(active, has)
+			c.wpActive, c.wpHas = active, has
+			wpb.Text = "WP"
+			wpb.TextTransparency = has and 0 or 0.45
+			-- active beam: slight red tint so you know WP is on (label stays "WP")
+			wpb.BackgroundColor3 = active and BTN_RED or BTN
+		end
+
 		local function playerRoot()
 			local ch = LocalPlayer.Character
 			return ch and ch:FindFirstChild("HumanoidRootPart")
 		end
-		tpb.MouseButton1Click:Connect(function()
-			local st = ST[i]
+
+		local function doSafeTP(target)
 			local root = playerRoot()
-			if not root then return end
-			if st.tp then
-				-- safe long-distance TP: stream the target area in, hold the character still until the
-				-- ground there has loaded, then release (no lag, no falling through the floor)
-				if c.tping then return end
-				c.tping = true
-				local target = st.tp
-				-- Never anchors the character (anchoring is what could lock you in place). While the ground at
-				-- the target loads, you are pinned there every frame with zero velocity; a hard timer ends it.
-				local ch = LocalPlayer.Character
-				local params = RaycastParams.new()
-				params.FilterType = Enum.RaycastFilterType.Exclude
-				params.FilterDescendantsInstances = { ch }
-				local done = false
-				local conn
-				local t0 = os.clock()
-				local groundAt, lastRay
-				local function finish()
-					if done then return end
-					done = true
-					if conn then conn:Disconnect() end
-					pcall(function() root.Anchored = false end)
-					pcall(function() root.AssemblyLinearVelocity = Vector3.zero end)
-					c.tping = false
-				end
-				pcall(function() root.CFrame = CFrame.new(target) end)
-				conn = RunService.Heartbeat:Connect(function()
-					if done then return end
-					local r = playerRoot()
-					if not r then finish() return end
-					pcall(function()
-						r.AssemblyLinearVelocity = Vector3.zero
-						r.CFrame = CFrame.new(target)
-					end)
-					local nowRay = os.clock() -- [perf] ground check 10x/sec instead of every frame
+			if not root or not target then return end
+			if c.tping then return end
+			c.tping = true
+			local ch = LocalPlayer.Character
+			local params = RaycastParams.new()
+			params.FilterType = Enum.RaycastFilterType.Exclude
+			params.FilterDescendantsInstances = { ch }
+			local done, conn, t0, groundAt, lastRay = false, nil, os.clock(), nil, nil
+			local function finish()
+				if done then return end
+				done = true
+				if conn then conn:Disconnect() end
+				pcall(function() root.Anchored = false end)
+				pcall(function() root.AssemblyLinearVelocity = Vector3.zero end)
+				c.tping = false
+			end
+			pcall(function() root.CFrame = CFrame.new(target) end)
+			conn = RunService.Heartbeat:Connect(function()
+				if done then return end
+				local r = playerRoot()
+				if not r then finish() return end
+				pcall(function()
+					r.AssemblyLinearVelocity = Vector3.zero
+					r.CFrame = CFrame.new(target)
+				end)
+				local nowRay = os.clock()
 				if lastRay and nowRay - lastRay < 0.1 then return end
 				lastRay = nowRay
 				local okHit, hit = pcall(function()
-						return workspace:Raycast(target + Vector3.new(0, 4, 0), Vector3.new(0, -60, 0), params)
-					end)
-					if okHit and hit then
-						groundAt = groundAt or os.clock()
-						if os.clock() - groundAt > 0.25 then finish() end
-					elseif os.clock() - t0 > 4 then
-						finish()
-					end
+					return workspace:Raycast(target + Vector3.new(0, 4, 0), Vector3.new(0, -60, 0), params)
 				end)
-				task.delay(5, finish) -- hard stop, no matter what
-				task.spawn(function() -- may yield; kept off the main flow so it can never hold you
-					pcall(function()
-						if LocalPlayer.RequestStreamAroundAsync then LocalPlayer:RequestStreamAroundAsync(target, 1.5) end
-					end)
+				if okHit and hit then
+					groundAt = groundAt or os.clock()
+					if os.clock() - groundAt > 0.25 then finish() end
+				elseif os.clock() - t0 > 4 then
+					finish()
+				end
+			end)
+			task.delay(5, finish)
+			task.spawn(function()
+				pcall(function()
+					if LocalPlayer.RequestStreamAroundAsync then LocalPlayer:RequestStreamAroundAsync(target, 1.5) end
 				end)
-			else
-				st.tp = root.Position
-				saveHomes()
-				c.setTp(true)
-				tpb.Text = "✔ Saved"
-				task.delay(1.2, function() c.setTp(c.tpHas) end)
-			end
+			end)
+		end
+
+		-- TP = teleport to global boss coords
+		tpb.MouseButton1Click:Connect(function()
+			local st = ST[i]
+			local pos = st.tp or st.wp or (BOSSES[i] and BOSSES[i].pos)
+			if not pos then return end
+			doSafeTP(pos)
 		end)
 
+		-- WP = toggle waypoint beam to global boss coords
+		wpb.MouseButton1Click:Connect(function()
+			local st = ST[i]
+			local SP = Settings.SP
+			if not SP then return end
+			if c.wpActive and SP.active and SP.active.sp == c.wp then
+				SP.clear()
+				c.setWp(false, true)
+				return
+			end
+			local pos = st.wp or st.tp or (BOSSES[i] and BOSSES[i].pos)
+			if not pos then return end
+			c.wp.x, c.wp.y, c.wp.z = pos.X, pos.Y, pos.Z
+			c.wp.name = b.name
+			SP.start(c.wp)
+			c.setWp(true, true)
+		end)
+
+		-- apply GLOBAL / current TP+WP state to buttons
+		c.setTp(ST[i].tp ~= nil)
+		c.setWp(false, ST[i].wp ~= nil)
 		cards[i] = c
 	end
 	local function sectionHeader(text, order)
@@ -12054,6 +12052,26 @@ xpcall(function()
 	sectionHeader("🦊  Tailed Beasts", 199)
 	-- LAZY: build boss cards on first open (or in background) to avoid execute freeze
 	local bossesBuilt = false
+	local function themeBossesPage()
+		-- Boss cards are built AFTER the first theme pass, so re-apply current color wheel / GUI Style
+		pcall(function()
+			if type(Settings.themeSubtree) == "function" then
+				Settings.themeSubtree(BossesPage)
+			end
+		end)
+		pcall(function()
+			local SH = Settings.StyleHook
+			if SH and SH.on and type(SH.apply) == "function" then
+				local list = BossesPage:GetDescendants()
+				table.insert(list, 1, BossesPage)
+				SH.apply(list)
+			elseif type(refreshGuiLook) == "function" then
+				-- Default theme: full refresh picks up new descendants via getGuiList cache
+				refreshGuiLook()
+			end
+		end)
+	end
+
 	local function ensureBossCards()
 		if bossesBuilt then return end
 		bossesBuilt = true
@@ -12062,6 +12080,9 @@ xpcall(function()
 				pcall(buildBossCard, i, b)
 				if i % 2 == 0 then task.wait() end
 			end
+			-- theme applies to Farm/Home at load; bosses need a second pass after cards exist
+			task.wait(0.05)
+			themeBossesPage()
 		end)
 	end
 	-- kick off in background shortly after load
@@ -12074,6 +12095,7 @@ xpcall(function()
 		local prevShow = showPage
 		-- hook once via Settings
 		Settings._ensureBossCards = ensureBossCards
+		Settings._themeBossesPage = themeBossesPage
 	end
 
 	local npcRows = {} -- "Big NPCs Near You" box removed
@@ -12114,9 +12136,9 @@ xpcall(function()
 			do
 				local st0 = ST[i]
 				local act = Settings.SP ~= nil and Settings.SP.active ~= nil and Settings.SP.active.sp == c.wp
-				local has = ((st0.alive and st0.pos) or st0.home or st0.tp) ~= nil
-				if c.wpActive ~= act or c.wpHas ~= has then c.setWp(act, has) end
 				local hasTp = st0.tp ~= nil
+				local hasWp = st0.wp ~= nil or (BOSSES[i] and BOSSES[i].pos ~= nil)
+				if c.wpActive ~= act or c.wpHas ~= hasWp then c.setWp(act, hasWp) end
 				if c.tpHas ~= hasTp then c.setTp(hasTp) end
 			end
 			if c.statusTxt ~= r.status then
