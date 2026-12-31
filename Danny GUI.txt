@@ -1491,6 +1491,504 @@ local function clearHotkeys()
 end
 
 
+-- ====================== PLAYER ALERTS (QOL > ESP > Alerts) ======================
+-- Warns you when a player comes inside your distance: popup, sound, line, ping and a tag on them.
+-- Lives in Settings.Alerts and in its own function so the main script gets no new locals.
+Settings.Alerts = (function()
+	local A = {}
+	local FILE = "DannyGui_PlayerAlerts.json"
+	local cfg = { on = true, sound = true, colors = false, range = 400 }
+	local saved = Settings.readJson(FILE)
+	if type(saved) == "table" then
+		if saved.on ~= nil then cfg.on = saved.on == true end
+		if saved.sound ~= nil then cfg.sound = saved.sound == true end
+		if saved.colors ~= nil then cfg.colors = saved.colors == true end
+		if type(saved.pos) == "table" and tonumber(saved.pos.x) and tonumber(saved.pos.y) then
+			cfg.pos = { x = tonumber(saved.pos.x), y = tonumber(saved.pos.y) } -- where you dragged the popups
+		end
+		if tonumber(saved.range) then cfg.range = math.clamp(tonumber(saved.range), 50, 2000) end
+	end
+	local function save() Settings.writeJson(FILE, cfg) end
+
+	-- the three levels are thirds of YOUR distance, so they move with the slider
+	local LEVELS = {
+		{ name = "NEARBY", color = Color3.fromRGB(105, 205, 245), pitch = 0.9, pings = 1 },
+		{ name = "CLOSE", color = Color3.fromRGB(255, 175, 70), pitch = 1.15, pings = 2 },
+		{ name = "VERY CLOSE", color = Color3.fromRGB(255, 80, 80), pitch = 1.45, pings = 3 },
+	}
+	-- one color (light blue) unless "Color change by distance" is on
+	local function colorOf(level)
+		return cfg.colors and level.color or LEVELS[1].color
+	end
+	local function levelFor(d)
+		if d <= cfg.range / 3 then return 3 end
+		if d <= cfg.range * 2 / 3 then return 2 end
+		return 1
+	end
+
+	local parent = ScreenGui.Parent or game:GetService("CoreGui")
+	pcall(function()
+		local old = parent:FindFirstChild("DannyGui_PlayerAlerts")
+		if old then old:Destroy() end
+	end)
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "DannyGui_PlayerAlerts"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true -- so the lines match screen positions exactly
+	gui.DisplayOrder = 1001
+	gui.Parent = parent
+
+	local holder = Instance.new("Frame")
+	holder.BackgroundTransparency = 1
+	holder.AnchorPoint = Vector2.new(1, 0)
+	holder.Position = cfg.pos and UDim2.new(cfg.pos.x, 0, cfg.pos.y, 0) or UDim2.new(1, -14, 0.14, 0)
+	holder.Size = UDim2.new(0, 290, 0, 0)
+	holder.AutomaticSize = Enum.AutomaticSize.Y
+	holder.ZIndex = 5
+	holder.Parent = gui
+	local list = Instance.new("UIListLayout")
+	list.Padding = UDim.new(0, 8)
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.Parent = holder
+
+	local popups, order = {}, 0
+
+	-- hold and drag any popup to move them all; the exact spot is saved when you let go
+	local moving, moveFrom, startAt = false, nil, nil
+	local function isPointer(i)
+		return i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch
+	end
+	local function canDrag(card)
+		card.Active = true
+		card.InputBegan:Connect(function(i)
+			if isPointer(i) then
+				moving, moveFrom, startAt = true, i.Position, holder.AbsolutePosition
+			end
+		end)
+	end
+	local moveConn = UserInputService.InputChanged:Connect(function(i)
+		if not moving then return end
+		if i.UserInputType ~= Enum.UserInputType.MouseMovement and i.UserInputType ~= Enum.UserInputType.Touch then return end
+		local view, w = gui.AbsoluteSize, holder.AbsoluteSize.X
+		if view.X <= 0 or view.Y <= 0 then return end
+		local d = i.Position - moveFrom
+		-- the holder is anchored on its right edge; keep the whole box on screen
+		local right = math.clamp(startAt.X + d.X + w, w, view.X)
+		local top = math.clamp(startAt.Y + d.Y, 0, view.Y - 70)
+		cfg.pos = { x = right / view.X, y = top / view.Y }
+		holder.Position = UDim2.new(cfg.pos.x, 0, cfg.pos.y, 0)
+	end)
+	local dropConn = UserInputService.InputEnded:Connect(function(i)
+		if moving and isPointer(i) then
+			moving = false
+			save()
+		end
+	end)
+	local function label(into, text, x, y, w, h, size, color, font)
+		local l = Instance.new("TextLabel")
+		l.BackgroundTransparency = 1
+		l.Position = UDim2.new(0, x, 0, y)
+		l.Size = UDim2.new(1, w, 0, h)
+		l.Text = text
+		l.TextSize = size
+		l.TextColor3 = color
+		l.Font = font or Enum.Font.SourceSans
+		l.TextXAlignment = Enum.TextXAlignment.Left
+		l.TextTruncate = Enum.TextTruncate.AtEnd
+		l.Parent = into
+		return l
+	end
+
+	-- popup made from the same card the menu uses, so it follows your theme
+	local function popup(title, sub, level)
+		order += 1
+		local t = createCard(64, order, holder, true)
+		local scale = Instance.new("UIScale")
+		scale.Scale = 0.6
+		scale.Parent = t
+		TweenService:Create(scale, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		local head = label(t, title, 16, 9, -24, 24, 19, colorOf(level), Enum.Font.SourceSansBold)
+		head:SetAttribute("KeepText", true)
+		label(t, sub, 16, 35, -24, 18, 15, Color3.fromRGB(205, 215, 225))
+		canDrag(t)
+		local bar = Instance.new("Frame")
+		bar.BorderSizePixel = 0
+		bar.BackgroundColor3 = colorOf(level)
+		bar.Position = UDim2.new(0, 0, 1, -3)
+		bar.Size = UDim2.new(1, 0, 0, 3)
+		bar:SetAttribute("KeepColor", true)
+		bar.Parent = t
+		TweenService:Create(bar, TweenInfo.new(5, Enum.EasingStyle.Linear), { Size = UDim2.new(0, 0, 0, 3) }):Play()
+		pcall(function()
+			local SH = Settings.StyleHook
+			if SH and SH.on and type(SH.apply) == "function" then
+				local items = t:GetDescendants()
+				table.insert(items, 1, t)
+				SH.apply(items)
+			elseif type(Settings.themeSubtree) == "function" then
+				Settings.themeSubtree(t)
+			end
+		end)
+		table.insert(popups, t)
+		while #popups > 4 do table.remove(popups, 1):Destroy() end
+		task.delay(5, function()
+			local waited = 0 -- do not vanish while you are dragging it (but never stay stuck)
+			while moving and waited < 10 do waited += task.wait(0.2) end
+			local at = table.find(popups, t)
+			if at then table.remove(popups, at) end
+			t:Destroy()
+		end)
+	end
+
+	local function playSound(level)
+		if not cfg.sound then return end
+		task.spawn(function()
+			pcall(function()
+				local snd = Instance.new("Sound")
+				snd.SoundId = "rbxasset://sounds/electronicpingshort.wav"
+				snd.Volume = 1.5
+				snd.PlaybackSpeed = level.pitch
+				snd.Parent = game:GetService("SoundService")
+				for _ = 1, level.pings do
+					snd.TimePosition = 0
+					snd:Play()
+					task.wait(0.22)
+				end
+				task.wait(0.5)
+				snd:Destroy()
+			end)
+		end)
+	end
+
+	local tracked = {} -- [player] = line, ping and tag while they are inside your distance
+	local lastSound = {} -- so someone walking on the edge does not spam you
+
+	local function untrack(player)
+		local m = tracked[player]
+		if not m then return end
+		m.line:Destroy()
+		m.ping:Destroy()
+		m.tag:Destroy()
+		tracked[player] = nil
+	end
+
+	local function makeMarks(root)
+		local line = Instance.new("Frame")
+		line.AnchorPoint = Vector2.new(0.5, 0.5)
+		line.BorderSizePixel = 0
+		line.BackgroundTransparency = 0.2
+		line.Visible = false
+		line.Parent = gui
+
+		local ping = Instance.new("BillboardGui")
+		ping.Size = UDim2.fromOffset(70, 70)
+		ping.AlwaysOnTop = true
+		ping.ResetOnSpawn = false
+		ping.Adornee = root
+		local ring = Instance.new("Frame")
+		ring.AnchorPoint = Vector2.new(0.5, 0.5)
+		ring.Position = UDim2.fromScale(0.5, 0.5)
+		ring.Size = UDim2.fromScale(0.15, 0.15)
+		ring.BackgroundTransparency = 1
+		ring.Parent = ping
+		local round = Instance.new("UICorner")
+		round.CornerRadius = UDim.new(1, 0)
+		round.Parent = ring
+		local stroke = Instance.new("UIStroke")
+		stroke.Thickness = 2.5
+		stroke.Parent = ring
+		local info = TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, -1)
+		TweenService:Create(ring, info, { Size = UDim2.fromScale(1, 1) }):Play()
+		TweenService:Create(stroke, info, { Transparency = 1 }):Play()
+		ping.Parent = gui.Parent
+
+		local tag = Instance.new("BillboardGui")
+		tag.Size = UDim2.fromOffset(190, 22)
+		tag.StudsOffsetWorldSpace = Vector3.new(0, 7, 0)
+		tag.AlwaysOnTop = true
+		tag.ResetOnSpawn = false
+		tag.Adornee = root
+		local pill = Instance.new("TextLabel")
+		pill.Size = UDim2.fromScale(1, 1)
+		pill.BackgroundColor3 = Color3.fromRGB(18, 27, 38)
+		pill.BackgroundTransparency = 0.15
+		pill.Font = Enum.Font.SourceSansBold
+		pill.TextSize = 14
+		pill.Parent = tag
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 6)
+		corner.Parent = pill
+		local edge = Instance.new("UIStroke")
+		edge.Thickness = 1.4
+		edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		edge.Parent = pill
+		tag.Parent = gui.Parent
+
+		return { line = line, ping = ping, tag = tag, ring = stroke, pill = pill, edge = edge, root = root, level = 0 }
+	end
+
+	local function shutdown()
+		for player in pairs(tracked) do untrack(player) end
+		gui:Destroy()
+	end
+
+	local function update()
+		local me = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+		local seen = {}
+		if cfg.on and me then
+			for _, player in ipairs(Players:GetPlayers()) do
+				local ch = player ~= LocalPlayer and player.Character
+				local root = ch and ch:FindFirstChild("HumanoidRootPart")
+				if root then
+					local d = (root.Position - me.Position).Magnitude
+					local m = tracked[player]
+					-- a little extra before letting go, so it does not flicker on the edge
+					if d <= cfg.range + (m and 25 or 0) then
+						if m and m.root ~= root then
+							untrack(player)
+							m = nil
+						end
+						local lv = levelFor(d)
+						local isNew = m == nil
+						if isNew then
+							m = makeMarks(root)
+							tracked[player] = m
+						end
+						local level = LEVELS[lv]
+						local closer = lv > m.level
+						if closer and (isNew or lv > 1) and os.clock() - (lastSound[player] or -99) > (isNew and 8 or 1.5) then
+							lastSound[player] = os.clock()
+							popup("⚠  " .. player.DisplayName .. " is " .. level.name:lower(),
+								math.floor(d) .. " studs away  •  @" .. player.Name, level)
+							playSound(level)
+						end
+						m.level = lv
+						local color = colorOf(level)
+						m.line.BackgroundColor3 = color
+						m.ring.Color = color
+						m.edge.Color = color
+						m.pill.TextColor3 = color
+						m.pill.Text = level.name .. "  •  " .. math.floor(d) .. " studs"
+						seen[player] = true
+					end
+				end
+			end
+		end
+		for player in pairs(tracked) do
+			if not seen[player] then untrack(player) end
+		end
+	end
+
+	-- lines from you to them, visible through walls
+	local drawing
+	drawing = RunService.RenderStepped:Connect(function()
+		if next(tracked) == nil then return end
+		local cam = workspace.CurrentCamera
+		local me = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+		if not cam or not me then return end
+		local view = cam.ViewportSize
+		local center = view / 2
+		local from = cam:WorldToViewportPoint(me.Position)
+		local a = from.Z > 0 and Vector2.new(from.X, from.Y) or Vector2.new(center.X, view.Y)
+		for _, m in pairs(tracked) do
+			if m.root.Parent then
+				local to = cam:WorldToViewportPoint(m.root.Position)
+				local b = Vector2.new(to.X, to.Y)
+				if to.Z < 0 then -- behind you: point to the screen edge on their side
+					local dir = center - b
+					if dir.Magnitude < 1 then dir = Vector2.new(0, 1) end
+					b = center + dir.Unit * view.Magnitude
+				end
+				b = Vector2.new(math.clamp(b.X, 4, view.X - 4), math.clamp(b.Y, 4, view.Y - 4))
+				local diff, mid = b - a, (a + b) / 2
+				m.line.Position = UDim2.fromOffset(mid.X, mid.Y)
+				m.line.Size = UDim2.fromOffset(diff.Magnitude, 2)
+				m.line.Rotation = math.deg(math.atan2(diff.Y, diff.X))
+				m.line.Visible = true
+			else
+				m.line.Visible = false
+			end
+		end
+	end)
+
+	task.spawn(function()
+		while gui.Parent and not Settings.stopped do
+			local ok, err = pcall(update)
+			if not ok then warn("[DannyGui] player alerts: " .. tostring(err)) end
+			task.wait(0.2)
+		end
+		drawing:Disconnect()
+		moveConn:Disconnect()
+		dropConn:Disconnect()
+		pcall(shutdown)
+	end)
+
+	-- ---------- the Alerts section inside the ESP card ----------
+	function A.build(into)
+		local function holderRow(order_, h, class)
+			local f = Instance.new(class or "Frame")
+			f.Size = UDim2.new(1, 0, 0, h)
+			f.BackgroundTransparency = 1
+			f.LayoutOrder = order_
+			f.ZIndex = 4
+			f.Parent = into
+			if f:IsA("TextButton") then
+				f.Text = ""
+				f.AutoButtonColor = false
+			end
+			return f
+		end
+		local function text(into_, str, x, y, w, h, size, color, font)
+			local l = label(into_, str, x, y, w, h, size, color, font)
+			l.ZIndex = 5
+			return l
+		end
+
+		local head = holderRow(10, 24)
+		text(head, "🔔  Alerts", 2, 2, -4, 20, 17, CREAM, Enum.Font.SourceSansSemibold)
+		local line = Instance.new("Frame")
+		line.Size = UDim2.new(1, 0, 0, 1)
+		line.BackgroundColor3 = SILVER
+		line.BorderSizePixel = 0
+		line.ZIndex = 5
+		line.Parent = head
+		addFadeLine(line, 0)
+
+		local about = text(holderRow(11, 46), "When a player comes inside your distance you get a popup and a sound, plus a line, a ping and a tag on them until they leave.",
+			2, 0, -4, 46, 13, Color3.fromRGB(150, 150, 158))
+		about.TextWrapped = true
+		about.TextTruncate = Enum.TextTruncate.None
+
+		local redraw -- refreshes the level text
+		local function check(order_, str, key)
+			local row = holderRow(order_, 22, "TextButton")
+			local box = Instance.new("TextLabel")
+			box.Size = UDim2.new(0, 16, 0, 16)
+			box.Position = UDim2.new(0, 2, 0.5, -8)
+			box.BackgroundColor3 = Color3.fromRGB(18, 30, 40)
+			box.BackgroundTransparency = 0.35
+			box.TextColor3 = WHITE
+			box.Font = Enum.Font.SourceSansBold
+			box.TextSize = 13
+			box.ZIndex = 6
+			box:SetAttribute("KeepColor", true)
+			box:SetAttribute("KeepText", true)
+			box.Parent = row
+			addCorner(box, 4)
+			addStroke(box, SILVER_DIM, 1, 0.35)
+			text(row, str, 24, 0, -28, 22, 14, CREAM)
+			local function draw() box.Text = cfg[key] and "✓" or "" end
+			row.MouseButton1Click:Connect(function()
+				cfg[key] = not cfg[key]
+				draw()
+				save()
+				if redraw then redraw() end
+			end)
+			draw()
+		end
+		check(12, "Player alerts", "on")
+		check(13, "Alert sound", "sound")
+		check(14, "Color change by distance", "colors")
+
+		local value = text(holderRow(15, 18), "", 2, 0, -4, 18, 14, CREAM, Enum.Font.SourceSansSemibold)
+		local bar = holderRow(16, 18, "TextButton")
+		local track = Instance.new("Frame")
+		track.Position = UDim2.new(0, 8, 0.5, -3)
+		track.Size = UDim2.new(1, -16, 0, 6)
+		track.BackgroundColor3 = Color3.fromRGB(40, 40, 46)
+		track.BorderSizePixel = 0
+		track.ZIndex = 5
+		track.Parent = bar
+		addCorner(track, 3)
+		local fill = Instance.new("Frame")
+		fill.BackgroundColor3 = Color3.fromRGB(66, 122, 148)
+		fill.BorderSizePixel = 0
+		fill.ZIndex = 5
+		fill.Parent = track
+		addCorner(fill, 3)
+		local knob = Instance.new("Frame")
+		knob.Size = UDim2.new(0, 14, 0, 14)
+		knob.AnchorPoint = Vector2.new(0.5, 0.5)
+		knob.BackgroundColor3 = CREAM
+		knob.BorderSizePixel = 0
+		knob.ZIndex = 6
+		knob.Parent = track
+		addCorner(knob, 7)
+
+		local levels = text(holderRow(17, 34), "", 2, 0, -4, 34, 13, Color3.fromRGB(205, 215, 225))
+		levels.RichText = true
+		levels.TextWrapped = true
+		levels.TextTruncate = Enum.TextTruncate.None
+		levels:SetAttribute("KeepText", true)
+
+		local function draw()
+			local r = cfg.range
+			local x = (r - 50) / 1950
+			fill.Size = UDim2.new(x, 0, 1, 0)
+			knob.Position = UDim2.new(x, 0, 0.5, 0)
+			value.Text = "Detect players within " .. r .. " studs"
+			local third, two = math.floor(r / 3), math.floor(r * 2 / 3)
+			local function tint(level, str)
+				local c = colorOf(level)
+				return string.format('<font color="rgb(%d,%d,%d)">%s</font>', math.floor(c.R * 255 + 0.5),
+					math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5), str)
+			end
+			levels.Text = tint(LEVELS[1], "Nearby " .. two .. "–" .. r .. " (1 beep)") .. "  •  "
+				.. tint(LEVELS[2], "Close " .. third .. "–" .. two .. " (2 beeps)") .. "  •  "
+				.. tint(LEVELS[3], "Very close under " .. third .. " (3 beeps)")
+		end
+		redraw = draw
+		local dragging = false
+		local function setFrom(px)
+			local p = math.clamp((px - track.AbsolutePosition.X) / math.max(track.AbsoluteSize.X, 1), 0, 1)
+			cfg.range = 50 + math.floor(p * 1950 / 25 + 0.5) * 25
+			draw()
+		end
+		local function pointer(i)
+			return i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch
+		end
+		bar.InputBegan:Connect(function(i)
+			if pointer(i) then
+				dragging = true
+				if Settings.qolScroll then Settings.qolScroll.ScrollingEnabled = false end
+				setFrom(i.Position.X)
+			end
+		end)
+		UserInputService.InputChanged:Connect(function(i)
+			if dragging and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+				setFrom(i.Position.X)
+			end
+		end)
+		UserInputService.InputEnded:Connect(function(i)
+			if dragging and pointer(i) then
+				dragging = false
+				if Settings.qolScroll then Settings.qolScroll.ScrollingEnabled = true end
+				save()
+			end
+		end)
+		draw()
+
+		local test = holderRow(18, 26, "TextButton")
+		test.BackgroundTransparency = 0
+		test.BackgroundColor3 = Color3.fromRGB(45, 83, 103)
+		test.Text = "Test alert"
+		test.TextColor3 = CREAM
+		test.Font = Enum.Font.SourceSansSemibold
+		test.TextSize = 15
+		addCorner(test, 5)
+		addStroke(test, SILVER_DIM, 1, 0.3)
+		local step = 0
+		test.MouseButton1Click:Connect(function()
+			step = step % 3 + 1
+			local level = LEVELS[step]
+			popup("⚠  Test player is " .. level.name:lower(), "Drag this box to move where alerts show up", level)
+			playSound(level)
+		end)
+	end
+
+	return A
+end)()
+
 -- Forward decls: mid UI built in nested function (Lua 200-local limit)
 local refreshGuiLook = function() end
 local initTeleportSpectatePage
@@ -1559,6 +2057,7 @@ local function __danny_build_mid()
 	QOLContent.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	QOLContent.ScrollingDirection = Enum.ScrollingDirection.Y
 	QOLContent.Parent = QOLPage
+	Settings.qolScroll = QOLContent
 
 	local qolPad = Instance.new("UIPadding")
 	qolPad.PaddingLeft = UDim.new(0, 2)
@@ -1582,7 +2081,7 @@ local function __danny_build_mid()
 		local BASE_H = 58
 		local RANGE_H = 40
 		local HOTKEY_H = 48
-		local DROP_H = 138
+		local DROP_H = 420 -- ESP options plus the Alerts section
 		local animToken = 0
 
 		local function closedHeight()
@@ -1830,6 +2329,7 @@ local function __danny_build_mid()
 		makeEspOption(3, "Studs", "studs")
 		makeEspOption(4, "Health", "health")
 		makeEspOption(5, "Village", "team")
+		pcall(Settings.Alerts.build, dropInner)
 
 		local function setExpanded(open)
 			espDropOpen = open
@@ -15847,6 +16347,7 @@ xpcall(function()
 		{"AFK Auto Sell", "🤖", "farm", "AFK Tools", "auto sell timer bannable sell every"},
 		{"Farm Stats", "📊", "farm", "Farm Stats", "stats picked fruits reset"},
 		{"Player ESP", "👥", "qol", "ESP", "esp players highlight names"},
+		{"Player Alerts", "🔔", "qol", "ESP", "player detection alert nearby close warning sound line ping studs"},
 		{"Friend Groups", "🤝", "qol", "Friend Groups", "friends friend group find who is friends with player server"},
 		{"Fly", "🚀", "qol", "Fly", "fly wasd speed"},
 		{"Auto Byakugan Blocks", "🥊", "qol", "Auto Byakugan Blocks", "byakugan block blocks punch punches click auto combat first second"},
