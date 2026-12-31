@@ -11166,7 +11166,7 @@ xpcall(function()
 		["Three-Tailed Isobu"] = {-3410.6, -389.1, -719.0},
 	}
 
-	local CARD_H = 196 -- includes the alert switch row
+	local CARD_H = 230 -- includes the alert and health bar switch rows
 	local running = true
 
 	-- ---------- boss info (third-party guides: UNVERIFIED) ----------
@@ -12435,6 +12435,153 @@ xpcall(function()
 		end)
 	end
 
+	-- ---------- boss health bar above the boss while you fight it ----------
+	Settings.buildBossHP = function() -- stored in Settings so this big section gets no new local
+		local HP = {}
+		Settings.BossHP = HP
+		local SHOW_WITHIN = 200 -- studs
+		local FILE = "DannyGui_BossHealth.json"
+		local data = Settings.readJson(FILE) or {}
+		if type(data.off) ~= "table" then data.off = {} end -- only bosses switched OFF are stored (default = ON)
+
+		local parent = ScreenGui.Parent or game:GetService("CoreGui")
+		local old = parent:FindFirstChild("DannyGui_BossHealth")
+		if old then old:Destroy() end
+		local holder = Instance.new("Folder")
+		holder.Name = "DannyGui_BossHealth"
+		holder.Parent = parent
+
+		local bars, alive = {}, true -- [humanoid] = billboard
+		local function remove(hum)
+			if bars[hum] then
+				bars[hum].gui:Destroy()
+				bars[hum] = nil
+			end
+		end
+
+		local function makeText(into, y, h, size)
+			local l = Instance.new("TextLabel")
+			l.BackgroundTransparency = 1
+			l.Position = UDim2.new(0, 0, 0, y)
+			l.Size = UDim2.new(1, 0, 0, h)
+			l.Font = Enum.Font.SourceSansBold
+			l.TextSize = size
+			l.TextColor3 = Color3.fromRGB(255, 255, 255)
+			l.TextStrokeTransparency = 0
+			l.ZIndex = 3
+			l.Parent = into
+			return l
+		end
+
+		local function make(part)
+			local bb = Instance.new("BillboardGui")
+			bb.Size = UDim2.fromOffset(220, 42)
+			bb.StudsOffsetWorldSpace = Vector3.new(0, 4.5, 0)
+			bb.AlwaysOnTop = true
+			bb.ResetOnSpawn = false
+			bb.Adornee = part
+			local name = makeText(bb, 0, 18, 16)
+			local back = Instance.new("Frame")
+			back.Position = UDim2.new(0, 0, 0, 21)
+			back.Size = UDim2.new(1, 0, 0, 18)
+			back.BackgroundColor3 = Color3.fromRGB(12, 12, 14)
+			back.BorderSizePixel = 0
+			back.Parent = bb
+			addCorner(back, 5)
+			local fill = Instance.new("Frame")
+			fill.BorderSizePixel = 0
+			fill.ZIndex = 2
+			fill.Parent = back
+			addCorner(fill, 5)
+			local amount = makeText(back, 0, 18, 14)
+			bb.Parent = holder
+			return { gui = bb, name = name, fill = fill, amount = amount }
+		end
+
+		local function update()
+			local pp = rootPos()
+			local seen = {}
+			for hum, rec in pairs(reg) do
+				local b = BOSSES[rec.idx]
+				local model = rec.model
+				if b and pp and model and model.Parent and hum.Parent and hum.Health > 0 and not data.off[b.key] then
+					local part = model:FindFirstChild("Head") or model:FindFirstChild("HumanoidRootPart")
+						or model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart")
+					if part and (part.Position - pp).Magnitude <= SHOW_WITHIN then
+						local bar = bars[hum] or make(part)
+						bars[hum] = bar
+						seen[hum] = true
+						bar.gui.Adornee = part
+						local frac = math.clamp(hum.Health / math.max(hum.MaxHealth, 1), 0, 1)
+						bar.name.Text = b.name
+						bar.fill.Size = UDim2.new(frac, 0, 1, 0)
+						bar.fill.BackgroundColor3 = Color3.fromRGB(220, 60, 60):Lerp(Color3.fromRGB(70, 200, 110), frac)
+						bar.amount.Text = math.ceil(hum.Health) .. " / " .. math.ceil(hum.MaxHealth)
+							.. "  (" .. math.ceil(frac * 100) .. "%)"
+					end
+				end
+			end
+			for hum in pairs(bars) do
+				if not seen[hum] then remove(hum) end
+			end
+		end
+
+		-- switch row on each boss card, under the alert switch
+		function HP.addRow(card, b)
+			local row = Instance.new("TextButton")
+			row.Position = UDim2.new(0, 14, 0, 192)
+			row.Size = UDim2.new(1, -28, 0, 30)
+			row.BackgroundColor3 = BTN
+			row.Text = ""
+			row.AutoButtonColor = false
+			row.Parent = card
+			addCorner(row, 5)
+			addStroke(row, Color3.fromRGB(150, 160, 170), 1, 0.5)
+			local label = mkText(row, "", UDim2.new(0, 10, 0, 0), UDim2.new(1, -70, 1, 0), 15, Color3.fromRGB(240, 226, 200), FONT_S)
+			label.TextYAlignment = Enum.TextYAlignment.Center
+			local track = Instance.new("Frame")
+			track.Position = UDim2.new(1, -54, 0, 5)
+			track.Size = UDim2.new(0, 46, 0, 20)
+			track.BorderSizePixel = 0
+			track.Parent = row
+			addCorner(track, 10)
+			mark(track)
+			local knob = Instance.new("Frame")
+			knob.Size = UDim2.new(0, 16, 0, 16)
+			knob.BackgroundColor3 = Color3.new(1, 1, 1)
+			knob.BorderSizePixel = 0
+			knob.Parent = track
+			addCorner(knob, 8)
+			mark(knob)
+			local function draw(time)
+				local on = not data.off[b.key]
+				tween(knob, time, { Position = UDim2.new(0, on and 28 or 2, 0, 2) })
+				tween(track, time, { BackgroundColor3 = on and Color3.fromRGB(70, 200, 110) or Color3.fromRGB(70, 74, 82) })
+				label.Text = on and "❤️  Health bar when fighting" or "🖤  Health bar off"
+			end
+			row.MouseButton1Click:Connect(function()
+				data.off[b.key] = (not data.off[b.key]) or nil
+				Settings.writeJson(FILE, data)
+				draw(0.2)
+			end)
+			draw(0)
+		end
+
+		function HP.stop()
+			alive = false
+			holder:Destroy()
+			bars = {}
+		end
+
+		task.spawn(function()
+			while alive and holder.Parent do
+				pcall(update)
+				task.wait(0.15)
+			end
+		end)
+	end
+	Settings.buildBossHP()
+
 	-- ---------- render range card (top of the list) ----------
 	Settings.buildRangeCard = function() -- stored in Settings so this big section gets no new local
 		local r = Settings.bossRange
@@ -12759,6 +12906,7 @@ xpcall(function()
 		end)
 
 		if Settings.BossNotify then pcall(Settings.BossNotify.addRow, card, b) end
+		if Settings.BossHP then pcall(Settings.BossHP.addRow, card, b) end
 
 		-- apply GLOBAL TP+WP state to buttons
 		c.setTp(ST[i].tp ~= nil)
@@ -12980,6 +13128,7 @@ xpcall(function()
 				seenGui = true
 			elseif seenGui then
 				if Settings.BossNotify then pcall(Settings.BossNotify.stop) end
+				if Settings.BossHP then pcall(Settings.BossHP.stop) end
 				break -- GUI was destroyed (re-executed)
 			end
 			pcall(refreshStates)
@@ -13008,6 +13157,7 @@ xpcall(function()
 			pcall(function() if rec.c2 then rec.c2:Disconnect() end end)
 		end
 		if Settings.BossNotify then pcall(Settings.BossNotify.stop) end
+		if Settings.BossHP then pcall(Settings.BossHP.stop) end
 		if prevStop then pcall(prevStop) end
 	end
 end, function(e) warn("[DannyGui] bosses error: " .. tostring(e)) end)
