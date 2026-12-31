@@ -635,7 +635,7 @@ local Version = Instance.new("TextLabel")
 Version.Size = UDim2.new(1, 0, 0, 18)
 Version.Position = UDim2.new(0, 0, 1, -28)
 Version.BackgroundTransparency = 1
-Version.Text = "v1.4.0"
+Version.Text = "v2.0"
 Version.TextColor3 = SILVER_DIM
 Version.Font = Enum.Font.SourceSans
 Version.TextSize = 14
@@ -9241,10 +9241,60 @@ pcall(function()
     CP.tpFill.Parent = CP.tpTrack
     addCorner(CP.tpFill, 3)
 
+    -- Search is scoped ONLY to the individual Chakra Point TP / waypoint rows.
+    -- It does not change the main menu search or the TP TO ALL POINTS sequence.
+    CP.filter = ""
+    CP.searchBar = Instance.new("Frame")
+    CP.searchBar.Name = "ChakraTeleportSearch"
+    CP.searchBar.Position = UDim2.new(0, 14, 0, LIST_Y)
+    CP.searchBar.Size = UDim2.new(1, -28, 0, 28)
+    CP.searchBar.BackgroundColor3 = FIELD
+    CP.searchBar.BorderSizePixel = 0
+    CP.searchBar.Parent = CP.card
+    addCorner(CP.searchBar, 6)
+    addStroke(CP.searchBar, SILVER_DIM, 1, 0.35)
+
+    local chakraSearchIcon = Instance.new("TextLabel")
+    chakraSearchIcon.Size = UDim2.new(0, 24, 1, 0)
+    chakraSearchIcon.Position = UDim2.new(0, 5, 0, 0)
+    chakraSearchIcon.BackgroundTransparency = 1
+    chakraSearchIcon.Text = "🔍"
+    chakraSearchIcon.TextSize = 13
+    chakraSearchIcon.Parent = CP.searchBar
+
+    CP.searchBox = Instance.new("TextBox")
+    CP.searchBox.Name = "ChakraPointSearchBox"
+    CP.searchBox.Size = UDim2.new(1, -58, 1, 0)
+    CP.searchBox.Position = UDim2.new(0, 30, 0, 0)
+    CP.searchBox.BackgroundTransparency = 1
+    CP.searchBox.BorderSizePixel = 0
+    CP.searchBox.ClearTextOnFocus = false
+    CP.searchBox.Text = ""
+    CP.searchBox.PlaceholderText = "Search Chakra Points..."
+    CP.searchBox.PlaceholderColor3 = DIM
+    CP.searchBox.TextColor3 = CREAM
+    CP.searchBox.Font = FONT
+    CP.searchBox.TextSize = 14
+    CP.searchBox.TextXAlignment = Enum.TextXAlignment.Left
+    CP.searchBox.Parent = CP.searchBar
+
+    CP.searchClear = Instance.new("TextButton")
+    CP.searchClear.Size = UDim2.new(0, 24, 0, 24)
+    CP.searchClear.Position = UDim2.new(1, -26, 0.5, -12)
+    CP.searchClear.BackgroundTransparency = 1
+    CP.searchClear.Text = "✕"
+    CP.searchClear.TextColor3 = DIM
+    CP.searchClear.Font = FONT_B
+    CP.searchClear.TextSize = 13
+    CP.searchClear.AutoButtonColor = false
+    CP.searchClear.Visible = false
+    CP.searchClear.Parent = CP.searchBar
+
     CP.listFrame = Instance.new("Frame")
+    CP.listFrame.Name = "ChakraTeleportRows"
     CP.listFrame.BackgroundTransparency = 1
     CP.listFrame.BorderSizePixel = 0
-    CP.listFrame.Position = UDim2.new(0, 14, 0, LIST_Y)
+    CP.listFrame.Position = UDim2.new(0, 14, 0, LIST_Y + 36)
     CP.listFrame.Size = UDim2.new(1, -28, 0, 30)
     CP.listFrame.Parent = CP.card
 
@@ -9323,7 +9373,25 @@ pcall(function()
         local rows = CP.sorted()
         local ROW_H = 32
         local y = 0
-        for _, e in ipairs(rows) do
+        local query = (CP.filter or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+        local visibleRows = {}
+        for _, entry in ipairs(rows) do
+            local name = tostring(entry.name or ""):lower()
+            local normalized = name:gsub("[%p_]+", " ")
+            local match = query == ""
+            if not match then
+                match = normalized:find(query, 1, true) ~= nil
+                if not match then
+                    local allWords = true
+                    for word in query:gmatch("%S+") do
+                        if not normalized:find(word, 1, true) then allWords = false break end
+                    end
+                    match = allWords
+                end
+            end
+            if match then visibleRows[#visibleRows + 1] = entry end
+        end
+        for _, e in ipairs(visibleRows) do
             local isSet = e.x ~= nil
             local isFound = isSet and CP.found[CP.key(e.name)] == true
             local isNext = CP.running and CP.target == e
@@ -9398,11 +9466,26 @@ pcall(function()
             end
             y = y + ROW_H
         end
+        if #visibleRows == 0 then
+            local none = mkLabel(CP.listFrame, "No Chakra Points match your search", UDim2.new(0, 4, 0, 2), UDim2.new(1, -8, 0, 28), 14, DIM, FONT)
+            none.TextXAlignment = Enum.TextXAlignment.Center
+            y = 32
+        end
         CP.listFrame.Size = UDim2.new(1, -28, 0, y)
-        CP.card.Size = UDim2.new(1, 0, 0, LIST_Y + y + 8)
+        CP.card.Size = UDim2.new(1, 0, 0, LIST_Y + 36 + y + 8)
         CP.updateStatus()
         pcall(refreshGuiLook)
     end
+
+    CP.searchBox:GetPropertyChangedSignal("Text"):Connect(function()
+        CP.filter = CP.searchBox.Text or ""
+        CP.searchClear.Visible = CP.filter ~= ""
+        CP.rebuild()
+    end)
+    CP.searchClear.MouseButton1Click:Connect(function()
+        CP.searchBox.Text = ""
+        CP.searchBox:CaptureFocus()
+    end)
 
     CP.stop = function()
         CP.running = false
@@ -15914,7 +15997,7 @@ xpcall(function()
 	box.BackgroundTransparency = 1
 	box.BorderSizePixel = 0
 	box.Text = ""
-	box.PlaceholderText = "Search features..."
+	box.PlaceholderText = "Search anything: features, NPCs, bosses, waypoints..."
 	box.PlaceholderColor3 = Color3.fromRGB(165, 175, 185)
 	box.TextColor3 = Color3.fromRGB(255, 255, 255)
 	box.Font = Enum.Font.SourceSans
@@ -16061,29 +16144,55 @@ xpcall(function()
 	end
 
 	-- ---------- matching ----------
-	local function score(e, q)
-		local name = e[1]:lower()
-		if name == q then return 100 end
-		if name:sub(1, #q) == q then return 90 end
-		if name:find(" " .. q, 1, true) or name:find("(" .. q, 1, true) then return 80 end
-		if name:find(q, 1, true) then return 70 end
-		local hay = name .. " " .. (e[5] or ""):lower()
-		local all = true
-		for w in q:gmatch("%S+") do
-			if not hay:find(w, 1, true) then all = false break end
-		end
-		if all then return 50 end
-		local q2 = q:gsub("%s+", "")
-		if #q2 >= 3 then -- forgiving match: letters in order ("fsl" -> Fruit Summoning Loop)
-			local qi = 1
-			for ci = 1, #name do
-				if name:sub(ci, ci) == q2:sub(qi, qi) then
-					qi = qi + 1
-					if qi > #q2 then return 20 end
-				end
+	local function normalizeSearchText(value)
+		value = tostring(value or ""):lower()
+		value = value:gsub("[%p_]+", " ")
+		value = value:gsub("%s+", " ")
+		return value
+	end
+
+	local function editDistanceAtMostOne(a, b)
+		if math.abs(#a - #b) > 1 then return false end
+		local i, j, edits = 1, 1, 0
+		while i <= #a and j <= #b do
+			if a:sub(i, i) == b:sub(j, j) then
+				i, j = i + 1, j + 1
+			else
+				edits = edits + 1
+				if edits > 1 then return false end
+				if #a > #b then i = i + 1 elseif #b > #a then j = j + 1 else i, j = i + 1, j + 1 end
 			end
 		end
-		return 0
+		if i <= #a or j <= #b then edits = edits + 1 end
+		return edits <= 1
+	end
+
+	local function score(e, q)
+		local name = normalizeSearchText(e[1])
+		local extra = normalizeSearchText((e[5] or "") .. " " .. (e[6] or "") .. " " .. (e[3] or "") .. " " .. (e[4] or ""))
+		local hay = name .. " " .. extra
+		if name == q then return 120 end
+		if name:sub(1, #q) == q then return 110 end
+		if name:find(q, 1, true) then return 100 end
+		local qWords = {}
+		for word in q:gmatch("%S+") do qWords[#qWords + 1] = word end
+		if #qWords == 0 then return 0 end
+		local tokens = {}
+		for word in hay:gmatch("%S+") do tokens[#tokens + 1] = word end
+		local exactCount, prefixCount, fuzzyCount = 0, 0, 0
+		for _, queryWord in ipairs(qWords) do
+			local best = 0
+			for _, token in ipairs(tokens) do
+				if token == queryWord then best = math.max(best, 3)
+				elseif token:sub(1, #queryWord) == queryWord or token:find(queryWord, 1, true) then best = math.max(best, 2)
+				elseif #queryWord >= 4 and #token >= 4 and editDistanceAtMostOne(queryWord, token) then best = math.max(best, 1) end
+			end
+			if best == 0 then return 0 end
+			if best == 3 then exactCount = exactCount + 1 elseif best == 2 then prefixCount = prefixCount + 1 else fuzzyCount = fuzzyCount + 1 end
+		end
+		if fuzzyCount > 0 then return 45 + exactCount * 3 + prefixCount end
+		if prefixCount > 0 then return 65 + exactCount * 4 + prefixCount * 2 end
+		return 85 + exactCount * 3
 	end
 
 	local function esc(s)
@@ -16117,7 +16226,7 @@ xpcall(function()
 
 	local function render()
 		clearBtn.Visible = box.Text ~= ""
-		local q = box.Text:lower()
+		local q = normalizeSearchText(box.Text)
 		q = q:gsub("^%s+", "")
 		q = q:gsub("%s+$", "")
 		if q == "" then
