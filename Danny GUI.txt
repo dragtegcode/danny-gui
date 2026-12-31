@@ -4553,6 +4553,7 @@ do
 
 end
 
+task.wait() -- let a frame draw
 -- ====================== TELEPORT / SPECTATE PAGE ======================
 task.wait()
 initTeleportSpectatePage = function()
@@ -5682,6 +5683,7 @@ local function setToggle(toggle, knob, state)
 	end
 end
 
+task.wait() -- let a frame draw
 -- ====================== CORE LOGIC ======================
 local releaseF
 local clearAll
@@ -5882,6 +5884,7 @@ local function quickScan()
 	end
 end
 
+task.wait() -- let a frame draw
 -- ====================== FAILSAFE LOGIC ======================
 local failsafeTriggered = false
 
@@ -6260,6 +6263,7 @@ local function runKeyLoop()
 	end)
 end
 
+task.wait() -- let a frame draw
 -- ====================== ESP (also works while the farm is off) ======================
 local espOnly = {}
 local espConn = nil
@@ -6351,6 +6355,7 @@ local function getRootPart(character)
 		or character.PrimaryPart
 end
 
+task.wait() -- let a frame draw
 -- ====================== PLAYER ESP (QOL) ======================
 -- Live players only: outline + name + distance + health (no last-seen ghosts)
 local PlayerEspEnabled = false
@@ -6615,7 +6620,7 @@ local function setPlayerEsp(state)
 		local acc = 0
 		playerEspLoop = RunService.Heartbeat:Connect(function(dt)
 			acc = acc + (dt)
-			if acc < 0.08 then return end
+			if acc < 0.15 then return end
 			acc = 0
 			refreshPlayerEsp()
 		end)
@@ -6636,7 +6641,7 @@ local function setPlayerEsp(state)
 							pos = root.Position
 							lastKnownEspPos[plr] = pos
 						end
-						if pos then
+						if pos and not root then
 							pcall(function()
 								if LocalPlayer.RequestStreamAroundAsync then
 									LocalPlayer:RequestStreamAroundAsync(pos)
@@ -6645,7 +6650,7 @@ local function setPlayerEsp(state)
 						end
 					end
 				end
-				task.wait(0.75)
+				task.wait(2.5)
 			end
 		end)
 		task.spawn(function()
@@ -6659,6 +6664,7 @@ local function setPlayerEsp(state)
 	Settings.save()
 end
 
+task.wait() -- let a frame draw
 -- ====================== FLY (QOL) ======================
 local function initFly()
 	local conn, charConn = nil, nil
@@ -6785,6 +6791,7 @@ local function initFly()
 end
 initFly()
 
+task.wait() -- let a frame draw
 -- ====================== NOCLIP (QOL) ======================
 local setNoclip, clearNoclip
 local function initNoclip()
@@ -6837,6 +6844,7 @@ local function initNoclip()
 end
 initNoclip()
 
+task.wait() -- let a frame draw
 -- ====================== NOFOG (QOL) ======================
 local setNofog, clearNofog
 local function initNofog()
@@ -6908,6 +6916,7 @@ local function initNofog()
 end
 initNofog()
 
+task.wait() -- let a frame draw
 -- ====================== LET THERE BE LIGHT (QOL) ======================
 local function initLight()
 	local Lighting = game:GetService("Lighting")
@@ -7009,6 +7018,7 @@ local function initLight()
 end
 initLight()
 
+task.wait() -- let a frame draw
 -- ====================== INF JUMP (QOL) ======================
 do
 	local conn = nil
@@ -7070,6 +7080,7 @@ do
 	end
 end
 
+task.wait() -- let a frame draw
 -- ====================== INF ZOOM (QOL) ======================
 -- Normal        = the camera zoom-out limit is removed
 -- Through Walls = same, plus walls between you and the camera turn see-through (Invisicam) instead of
@@ -7157,6 +7168,7 @@ do
 	end
 end
 
+task.wait() -- let a frame draw
 -- ====================== NO FALL DAMAGE (QOL) ======================
 -- Most games do NOT judge fall damage by landing speed, they measure how far you fell (height when you left
 -- the ground vs height when you land) or fire a "fall damage" remote to the server. So this works two ways:
@@ -7293,6 +7305,7 @@ HK.infzoom.action = function() HK.infzoom.set(not HK.infzoom.on) end
 HK.nofall.action = function() HK.nofall.set(not HK.nofall.on) end
 HK.light.action = function() HK.light.set(not HK.light.on) end
 
+task.wait() -- let a frame draw
 -- ====================== EXTRAS (anti-AFK, auto-sell, alerts, stats, FPS, spots, hop) ======================
 -- Everything below is wrapped in a pcall: if anything here ever errors, the rest of the GUI still loads.
 xpcall(function()
@@ -7650,6 +7663,7 @@ local function playPing()
 	end)
 end
 
+task.wait() -- let a frame draw
 -- ====================== FARM PAGE: AFK TOOLS ======================
 local setAntiAfk, resetSellTimer
 local nextSellAt = 0
@@ -7792,6 +7806,7 @@ Settings.DX.cycleHook = function(aliveFn)
 	resetSellTimer()
 end
 
+task.wait() -- let a frame draw
 -- ====================== FARM PAGE: RARE FRUIT ALERT ======================
 local RARE = {["Life Up Fruit"] = true, ["Chakra Fruit"] = true, ["Fruit Of Forgetfulness"] = true}
 local rareLive = {}
@@ -7909,6 +7924,7 @@ do
 	end)
 end
 
+task.wait() -- let a frame draw
 -- ====================== QOL PAGE: ANTI VOID ======================
 -- Sits right above "Let There Be Light". Watches for "no floor under you" and rescues you before the void kills you.
 -- Works in any map (it checks the real world under you, it does not rely on one fixed height).
@@ -8203,7 +8219,7 @@ pcall(function()
 	end)
 
 	Settings.AVsave = {
-		get = function() return {on = false, mode = AV.mode, drop = AV.drop, strict = AV.strict} end,
+		get = function() return {on = sw.on == true, mode = AV.mode, drop = AV.drop, strict = AV.strict} end,
 		apply = function(d)
 			if d.mode == "tp" or d.mode == "platform" then AV.mode = d.mode refreshMode() end
 			if tonumber(d.drop) then AV.drop = math.clamp(tonumber(d.drop), 5, 500) stepper.refresh() end
@@ -8236,6 +8252,7 @@ task.spawn(function()
 	end)
 end)
 
+task.wait() -- let a frame draw
 -- ====================== FARM PAGE: STATS ======================
 local stats = {picked = 0, byName = {}, activeSecs = 0}
 local statsLabel
@@ -8285,6 +8302,8 @@ local function refreshStats()
 		.. "\nTop: " .. (#parts > 0 and table.concat(parts, ", ") or "none yet")
 end
 
+task.wait()
+task.wait() -- let a frame draw
 -- ====================== QOL PAGE: FPS BOOSTER ======================
 local partOrig = setmetatable({}, {__mode = "k"})
 local fxOrig = setmetatable({}, {__mode = "k"})
@@ -8399,6 +8418,7 @@ do
 	toggle.MouseButton1Click:Connect(function() fpsSw.set(not fpsSw.on) end)
 end
 
+task.wait() -- let a frame draw
 -- ====================== GUI SETTINGS PAGE: OPEN / CLOSE GUI HOTKEY ======================
 HK.hide = {}
 do
@@ -8413,6 +8433,7 @@ do
 	HK.hide.action = function() setPanelOpen(not panelOpen) end
 end
 
+task.wait() -- let a frame draw
 -- ====================== HOTKEY POPUPS (slide in from the right) ======================
 -- Pressing a hotkey shows a small popup on the right side: "Fly Enabled" / "Fly Disabled", etc.
 -- The popup is built from the same card as the rest of the GUI and is run through the GUI SETTINGS
@@ -8622,6 +8643,7 @@ xpcall(function()
 	end
 end, function(e) warn("[DannyGui] hotkey popups error: " .. tostring(e)) end)
 
+task.wait() -- let a frame draw
 -- ====================== TELEPORTS PAGE (saved spots, own box on Home) ======================
 -- own page: Back button, title, scroll area that holds the Teleports card
 local spotsCard
@@ -8827,6 +8849,10 @@ SP.start = function(sp)
     bbLabel("\226\150\188", 0, 26, 26, WP)
     bbLabel(sp.name, 26, 24, 22, Color3.new(1, 1, 1))
     local distL = bbLabel("", 50, 20, 17, Color3.fromRGB(190, 235, 255))
+    -- closest Chakra Point to this waypoint
+    local take = Settings.nearestChakra and Settings.nearestChakra(pos)
+    take = take and take ~= sp.name and ("  ·  Take " .. take) or ""
+    bb.Size = UDim2.fromOffset(320, 72)
 
     -- glowing guide line from you to the spot
     local a1 = Instance.new("Attachment")
@@ -8874,7 +8900,7 @@ SP.start = function(sp)
             local d = (root.Position - pos).Magnitude
             if t - lastDist >= 0.15 then -- [perf] label ~7Hz
                 lastDist = t
-                distL.Text = string.format("%d studs", math.floor(d + 0.5))
+                distL.Text = string.format("%d studs", math.floor(d + 0.5)) .. take
             end
             if d < 7 then
                 SP.clear()
@@ -9032,6 +9058,8 @@ saveBtn.MouseButton1Click:Connect(function()
     Settings.save()
 end)
 
+task.wait()
+task.wait() -- let a frame draw
 -- ====================== CHAKRA POINTS ======================
 -- Every chakra point with a WAYPOINT and a TP button (coordinates are built in below).
 pcall(function()
@@ -9622,6 +9650,7 @@ pcall(function()
     end)
 end)
 
+task.wait() -- let a frame draw
 -- ====================== QOL PAGE: SERVER HOP / REJOIN ======================
 do
 	local card = createCard(88, 23, QOLContent)
@@ -9664,6 +9693,7 @@ do
 	end)
 end
 
+task.wait() -- let a frame draw
 -- ====================== QOL PAGE: AUTO BLOCK / PARRY ======================
 -- Detects nearby attack animations and auto-blocks or auto-parries.
 -- Place ABOVE Byakugan Auto Parrys. Custom mode + keys + delay + range.
@@ -9995,6 +10025,18 @@ pcall(function()
 	end
 
 	startBtn.MouseButton1Click:Connect(startRun)
+	do -- remember whether it was running
+		local get, apply = Settings.ABsave.get, Settings.ABsave.apply
+		Settings.ABsave.get = function()
+			local t = get()
+			t.running = AB.running == true
+			return t
+		end
+		Settings.ABsave.apply = function(d)
+			apply(d)
+			if d.running == true then task.delay(2, function() if not Settings.stopped then startRun() end end) end
+		end
+	end
 	stopBtn.MouseButton1Click:Connect(function()
 		AB.running = false
 		AB.token = AB.token + 1
@@ -10031,6 +10073,7 @@ pcall(function()
 	end)
 end)
 
+task.wait() -- let a frame draw
 -- ====================== QOL PAGE: AUTO BYAKUGAN BLOCKS ======================
 
 -- FIRST  = punch (hold M1) -> block 3.2 sec -> repeat      SECOND = block 3.2 sec -> punch -> repeat
@@ -10222,6 +10265,19 @@ pcall(function()
 
 	firstBtn.MouseButton1Click:Connect(function() startRun("first") end)
 	secondBtn.MouseButton1Click:Connect(function() startRun("second") end)
+	do -- remember whether it was running
+		local get, apply = Settings.BBsave.get, Settings.BBsave.apply
+		Settings.BBsave.get = function()
+			local t = get()
+			t.running = BB.running == true
+			t.runMode = BB.mode
+			return t
+		end
+		Settings.BBsave.apply = function(d)
+			apply(d)
+			if d.running == true then task.delay(2, function() if not Settings.stopped then if d.runMode == "first" or d.runMode == "second" then startRun(d.runMode) end end end) end
+		end
+	end
 	stopBtn.MouseButton1Click:Connect(function()
 		if not BB.running then return end
 		BB.running = false
@@ -10234,6 +10290,7 @@ pcall(function()
 	pcall(refreshGuiLook)
 end)
 
+task.wait() -- let a frame draw
 -- ====================== QOL PAGE: BYAKUGAN AUTO PARRYS ======================
 -- FIRST  = right-click once (heavy punch) every 2.8 sec until STOP
 -- SECOND = waits for a nearby heavy attack, then taps the parry key (perfect parry)
@@ -10447,6 +10504,19 @@ pcall(function()
 
 	firstBtn.MouseButton1Click:Connect(function() startRun("first") end)
 	secondBtn.MouseButton1Click:Connect(function() startRun("second") end)
+	do -- remember whether it was running
+		local get, apply = Settings.BPsave.get, Settings.BPsave.apply
+		Settings.BPsave.get = function()
+			local t = get()
+			t.running = BP.running == true
+			t.runMode = BP.mode
+			return t
+		end
+		Settings.BPsave.apply = function(d)
+			apply(d)
+			if d.running == true then task.delay(2, function() if not Settings.stopped then if d.runMode == "first" or d.runMode == "second" then startRun(d.runMode) end end end) end
+		end
+	end
 	stopBtn.MouseButton1Click:Connect(function()
 		if not BP.running then return end
 		BP.running = false
@@ -10457,6 +10527,7 @@ pcall(function()
 	pcall(refreshGuiLook)
 end)
 
+task.wait() -- let a frame draw
 -- ====================== BACKGROUND LOOP (stats / timers / safety) ======================
 task.spawn(function()
 	local wasActive = false
@@ -10488,6 +10559,7 @@ task.spawn(function()
 	end
 end)
 
+task.wait() -- let a frame draw
 -- ====================== SAVE / LOAD / STOP ======================
 Settings.DX.getSave = function()
 	local ok, res = pcall(function()
@@ -10573,6 +10645,7 @@ end, function(errX)
 	print("[DannyGui] extras failed to load: " .. tostring(errX))
 end)
 
+task.wait() -- let a frame draw
 -- ====================== SAVED SETTINGS ======================
 Settings.snapshot = function()
 	local function safeCall(fn)
@@ -10632,7 +10705,7 @@ Settings.snapshot = function()
 	return snap
 end
 Settings.save = function()
-	if Settings.stopped then return end
+	if Settings.stopped or Settings.restoring then return end
 	if Settings.loading and not Settings._allowEarlySave then return end
 	pcall(function()
 		local ok, snap = pcall(Settings.snapshot)
@@ -10648,6 +10721,7 @@ Settings.save = function()
 end
 
 env.DannyGuiStop = function()
+	pcall(Settings.save)
 	Settings.stopped = true
 	MacroActive = false
 	runId = runId + (1)
@@ -10667,6 +10741,7 @@ env.DannyGuiStop = function()
 	-- toggles already saved on each click; don't force a risky save during teardown
 end
 
+task.wait() -- let a frame draw
 -- ====================== BUTTONS ======================
 MainToggle.MouseButton1Click:Connect(function()
 	MacroActive = not MacroActive
@@ -10778,6 +10853,7 @@ xpcall(function()
 		closing = true
 		-- save the player's custom settings FIRST, before anything gets cleared
 		pcall(Settings.save)
+		Settings.stopped = true -- nothing below may overwrite what was just saved
 		MacroActive = false
 		runId = runId + (1)
 		releaseF()
@@ -10925,6 +11001,8 @@ do
 	Settings.prevData = data
 
 	if type(data) == "table" then
+		Settings.restoring = true
+		task.delay(data.fly == true and 20 or 3.5, function() Settings.restoring = false end)
 		pcall(function()
 			if data.summonKey and Enum.KeyCode[data.summonKey] then
 				SummonKey = Enum.KeyCode[data.summonKey]
@@ -11001,11 +11079,12 @@ do
 				if not Settings.stopped then pcall(fn) end
 			end)
 		end
-		if data.fly == true then whenReady(function() HK.fly.set(true) end) end
+		if data.fly == true then whenReady(function() HK.fly.set(true) Settings.restoring = false end) end
 		-- farm is session-only
 
 	end
 end
+task.wait() -- let a frame draw
 -- ====================== BOSSES: home box + Bosses page + live tracker ======================
 -- Wrapped in xpcall: if anything in here ever errors, the rest of the GUI still loads.
 -- No map scanning: bosses are tracked live through events (low lag, no crashes).
@@ -11025,8 +11104,16 @@ xpcall(function()
 	local GREY = Color3.fromRGB(140, 146, 156)
 	local DIMC = Color3.fromRGB(150, 150, 158)
 	local CHIP_BG = Color3.fromRGB(14, 22, 30)
-	local DETECT_RANGE = 1000 -- studs: bosses with a saved spawn spot are checked from this far away
+	local DETECT_RANGE = 1e9 -- map-wide: stream/check every known boss spawn no matter where you are
 	local TRACK_FAR = true     -- set to false to turn the far-away checking off
+	local STREAM_RADIUS = 120  -- studs: after streaming a spawn, scan this radius for the boss model
+	local BATCH_SIZE = 2       -- stream this many boss spawns, then wait once and scan all
+	local STREAM_WAIT = 0.55   -- seconds to let a batched stream settle before scanning
+	local PASS_GAP = 2         -- seconds between full map-wide passes
+	-- Adaptive re-check intervals (seconds)
+	local RETRY_NEVER = 15      -- never seen / unknown
+	local RETRY_DEAD = 20       -- confirmed not spawned / dead
+	local RETRY_ALIVE = 30     -- keepalive while already marked alive
 	local RESPAWN_MIN, RESPAWN_MAX = 15 * 60, 30 * 60 -- guide estimate only (NOT game data)
 	local BIG_HP = 2000                                -- unknown NPCs with at least this MaxHealth show in "Big NPCs near you"
 	local SAVE_FILE = "DannyGui_BossTracker.json"
@@ -11047,13 +11134,15 @@ xpcall(function()
 		["The Barbarian"] = {-591.3, -134.0, -98.3},
 		["Barbarit The Rose"] = {-1031.2, 260.8, -1528.3},
 		["Cratos"] = {-625.0, -219.0, 886.6},
+		["Gaara Boss"] = {5886.5, -173.1, 634.6},
+		["Gaara Boss_WP"] = {5886.9, -173.1, 698.7},
 		["Haku Boss"] = {-2511.8, 157.7, -3072.5},
 		["One-Tailed Shukaku"] = {1987.5, -125.4, -1189.8},
 		["Two-Tailed Matatabi"] = {238.4, -147.6, -2659.7},
 		["Three-Tailed Isobu"] = {-3410.6, -389.1, -719.0},
 	}
 
-	local CARD_H = 160
+	local CARD_H = 196 -- includes the alert switch row
 	local running = true
 
 	-- ---------- boss info (third-party guides: UNVERIFIED) ----------
@@ -11065,10 +11154,10 @@ xpcall(function()
 		  custom = "<b>Boss Drops:</b> (Best drops to get from this boss)\n\n• <b>Chakra Heart:</b> A rare material used to unlock advanced skill tree branches like Wired Kunai, spear arts, and chakra mastery.\n\n• <b>Elemental Gems:</b> Drops various elemental gems (Flame, Aqua, Ground, Spark) to progress your jutsu trees.\n\n• <b>Legendary Loot:</b> Yields milestone progression souls and a rare Life Up Fruit that restores 25% permanent life force." },
 		{ name = "Wooden Golem", icon = "🪵", loc = "Evergreen Glad", alias = {"woodengolem"},
 		  custom = "<b>Boss Drops:</b> (Best drops to get from this boss)\n\n• <b>Evergreen Heart:</b> A rare item harvested from the boss using a Scalpel. Giving it to the Wise Tree unlocks the basic Wood Style element path for any clan.\n\n• <b>Chakra Hearts & Mastery Scrolls:</b> Provides a highly rewarding farming drop pool for high-tier progression items and skill leveling scrolls.\n\n• <b>Legendary Loot:</b> Yields various rare weapon or equipment schematics alongside Life Fruits to sustain your character's life force." },
-		{ name = "Tairock (Rock Lee)", icon = "🥋", loc = "Inner Rosemary", diff = "Hard", alias = {"tairock", "rocklee"},
-		  noSpawn = true,
+		{ name = "Tairock (Rock Lee)", icon = "🥋", loc = "Inner Rosemary", diff = "Hard",
+		  alias = {"tairock", "rocklee", "rock lee", "lee boss"}, near = 150, fuzzy = true,
 		  custom = "<b>Boss Drops:</b> (Best drops to get from this boss)\n\n• <b>Fighter Wraps:</b> A specialized progression item dropped upon gripping the boss. It is required to unlock the final Inner Gates Taijutsu skills and to trigger specific progression steps if you are running the Lee Bloodline.\n\n• <b>Lee Armor (Fighter's Outfit):</b> Can be obtained and traded for using the dropped Fighter Wraps. When equipped, it grants +30% physical damage to your M1 fist attacks and enhances your overall rush speed.\n\n• <b>Legendary Loot:</b> Offers a chance to drop rare loot table items, including weapon blueprints, specialized crafting schematics, and surgical spoons." },
-		{ name = "Manda", icon = "🐍", loc = "Serpent's Cove", diff = "Hard", alias = {"manda"}, atHome = true,
+		{ name = "Manda", icon = "🐍", loc = "Serpent's Cove", diff = "Hard", alias = {"manda", "serpent"}, near = 180, atHome = true, fuzzy = true,
 		  access = "Needs the Manda Key: cooking side quest (bowl from Sorakia Village, 2 Chicken Legs, 3 Mangoes, give the dish to the NPC near the Oasis). Then activate the Chakra Points on all 3 floors and use the key in the boss chamber.",
 		  attacks = "Skeleton summons if you stray too far, poison breath, knockback toward pitfalls (instant death).",
 		  drops = "Venom Essence and Rare Scrolls.",
@@ -11091,6 +11180,12 @@ xpcall(function()
 		  custom = "<b>Boss Drops:</b> (Best drops to get from this boss)\n\n• <b>Barbarit Wraps:</b> A boss-exclusive item dropped upon gripping him, which is required to complete the Fort Mellow questline or can be sold safely for 35 Ryo.\n\n• <b>Legendary Loot:</b> Offers a chance to drop rare server-wide rewards, including upgrade gems, specialized weapon schematics, rings, glowing fruits, and Akatsuki cloaks." },
 		{ name = "Cratos", icon = "⚡", loc = "Windy Plains 2", alias = {"cratos"},
 		  custom = "<b>Boss Drops:</b> (Best drops to get from this boss)\n\n• <b>Ghostly Bracelet:</b> A vital quest item dropped upon defeat. You can take this drop to a hidden room behind a wall near Windy Planes 2 to complete a girl's quest, which rewards you with a tracker fragment. It is also required for Otsutsuki players to obtain blood weapons." },
+		{ name = "Gaara Boss", icon = "🏜️", loc = "Desert Maze (Gaara Route)", diff = "Hard",
+		  alias = {"gaara", "gaaraboss", "kazekage"}, near = 160, fuzzy = true, minHP = 500,
+		  access = "Desert parkour / maze route (four-button access). Same maze used for Magnet Release and sand paths. Earth + Wind recommended. Kamui can skip the maze if a teammate has Obito MS.",
+		  attacks = "Staged fight (not a single health bar). Early phase cares about hit cadence before real damage windows. Sand coffin / shield patterns — don't spam blindly.",
+		  drops = "Gourd progression, Desert / Sand armor path (Apprentice → Master), progression souls, gems.",
+		  custom = "<b>Location:</b> Desert Maze (Gaara Route) — parkour maze with a four-button unlock, not a roadside NPC.\n\n<b>Boss Drops:</b> (Best drops to get from this boss)\n\n• <b>Gourd Progression:</b> Advances Gaara clan gourd stages and sand kit power.\n\n• <b>Desert Armor Path:</b> Progress toward Sand Apprentice → Desert Master armor (heavy farm boss).\n\n• <b>Progression Souls & Gems:</b> Common farm payouts for end-game upgrades.\n\n• <b>Legendary Loot:</b> Chance at high-tier gear, schematics, and upgrade materials." },
 		{ name = "Haku Boss", icon = "❄️", loc = "Mirror Realm", alias = {"haku"}, minHP = 500,
 		  custom = "I was not able to put a tracker on this boss since you need the Haku Bloodline. However, I have set the location and waypoint for where to start the fight.\n\n<b>Boss Drops:</b> (Best drops to get from this boss)\n\n• <b>Ice Mirror / Sensatsu Suishou Scroll:</b> A rare sub-ability technique scroll that permanently unlocks Ice Style moves like Crystal Ice Mirrors and Thousand Flying Water Needles.\n\n• <b>Haku's Mask:</b> A rare unique cosmetic vanity mask modeled after the Yuki clan hunter-nin face wear.\n\n• <b>Legendary Loot:</b> Offers a chance to drop high-tier server-wide rewards, including upgrade gems, specialized weapon schematics, rings, and surgical spoons." },
 		{ name = "One-Tailed Shukaku", group = "beast", icon = "🏜️", loc = "Shukaku's Embrace", diff = "Event", alias = {"shukaku"},
@@ -11245,8 +11340,8 @@ xpcall(function()
 			pcall(saveHomes)
 		end
 	end)
-	-- ONLY GLOBAL_BOSS_TPS (permanent for every player). Personal JSON is ignored for bosses.
-	-- Old saves / learned homes are wiped so nothing leftover shows up.
+	-- GLOBAL_BOSS_TPS first (shared defaults). Personal DannyGui_BossTracker.json fills any gaps
+	-- (e.g. Gaara) and can override when you press SET TP / SET WP in-game.
 	pcall(function()
 		for i, b in ipairs(BOSSES) do
 			ST[i].home = nil
@@ -11257,6 +11352,7 @@ xpcall(function()
 				local v = Vector3.new(tonumber(g[1]), tonumber(g[2]), tonumber(g[3]))
 				ST[i].tp = v
 				ST[i].wp = v
+				ST[i].home = v -- required for far detection (stream + radius scan)
 				b.pos = v
 			end
 			-- optional separate WP table entry: GLOBAL_BOSS_TPS[name.."_WP"]
@@ -11265,7 +11361,96 @@ xpcall(function()
 				ST[i].wp = Vector3.new(tonumber(gw[1]), tonumber(gw[2]), tonumber(gw[3]))
 			end
 		end
+		-- personal save (SET TP / SET WP) — applies on top so new bosses like Gaara work after one set
+		local data = Settings.readJson(SAVE_FILE)
+		if type(data) == "table" then
+			local function v3(t)
+				if type(t) == "table" and tonumber(t[1]) then
+					return Vector3.new(tonumber(t[1]), tonumber(t[2]), tonumber(t[3]))
+				end
+			end
+			for i, b in ipairs(BOSSES) do
+				local key = b.key
+				local t = data.tps and (data.tps[key] or data.tps[b.name])
+				local w = data.wps and (data.wps[key] or data.wps[b.name])
+				local tv, wv = v3(t), v3(w)
+				if tv then
+					ST[i].tp = tv
+					ST[i].home = tv
+					b.pos = tv
+				end
+				if wv then
+					ST[i].wp = wv
+					if not ST[i].home then ST[i].home = wv end
+				elseif tv and not ST[i].wp then
+					ST[i].wp = tv
+				end
+			end
+		end
 	end)
+
+	-- Preferred spawn position for streaming / scanning (home → tp → b.pos)
+	local function spawnPos(i)
+		local st, b = ST[i], BOSSES[i]
+		return (st and (st.home or st.tp)) or (b and b.pos) or nil
+	end
+
+	-- Forward-declared: defined later with full humanoid registration logic
+	local registerHumanoid
+
+	-- After an area is streamed in, find the best matching Humanoid near that spawn.
+	-- Prefers a name match; falls back to the highest-HP living NPC in the arena (fixes Manda etc.).
+	local function scanSpawnForBoss(i, center, radius)
+		if not center then return nil end
+		local b = BOSSES[i]
+		radius = radius or (b and b.near) or STREAM_RADIUS
+		if b and b.atHome then
+			radius = math.max(radius, 180) -- whole arena, not a tiny point
+		end
+		local bestName, bestNameMH = nil, 0
+		local bestAny, bestAnyMH = nil, 0
+		pcall(function()
+			local op = OverlapParams.new()
+			op.FilterType = Enum.RaycastFilterType.Exclude
+			local ex = {}
+			for _, plr in ipairs(Players:GetPlayers()) do
+				if plr.Character then ex[#ex + 1] = plr.Character end
+			end
+			op.FilterDescendantsInstances = ex
+			local seen = {}
+			for _, part in ipairs(workspace:GetPartBoundsInRadius(center, radius, op)) do
+				local m = part:FindFirstAncestorOfClass("Model")
+				if m and not seen[m] then
+					seen[m] = true
+					local hum = m:FindFirstChildOfClass("Humanoid")
+					if hum and hum.Health > 0 and not Players:GetPlayerFromCharacter(m) then
+						local mh = 0
+						pcall(function() mh = hum.MaxHealth end)
+						local other = bossIndexFor(m.Name) or bossIndexFor(m.Name, true)
+						if not other then
+							local okD, dn = pcall(function() return hum.DisplayName end)
+							if okD then other = bossIndexFor(dn) or bossIndexFor(dn, true) end
+						end
+						if other == i and mh >= bestNameMH then
+							bestName, bestNameMH = hum, mh
+						elseif (not other) and mh >= bestAnyMH then
+							bestAny, bestAnyMH = hum, mh
+						end
+					end
+				end
+			end
+		end)
+		local best = bestName or bestAny
+		-- Ignore tiny NPCs when falling back (quest filler / pets)
+		if best and not bestName and bestAnyMH < 200 then
+			best = nil
+		end
+		if best and registerHumanoid then
+			pcall(registerHumanoid, best, i)
+			return best
+		end
+		return nil
+	end
 
 	-- ---------- raw "timer-looking" data the game puts on a boss (shown as RAW, never interpreted) ----------
 	local RAW_WORDS = {"despawn", "respawn", "spawn", "timer", "expire", "lifetime", "cooldown", "countdown"}
@@ -11297,18 +11482,32 @@ xpcall(function()
 
 	-- ---------- spawn-spot check ----------
 	-- Bosses flagged atHome (Barbarian, Manda, Barbarit The Rose) also exist as personal QUEST copies
-	-- somewhere else. Once you saved the exact spawn spot, only a boss standing at that spot counts.
-	local HOME_R = 60 -- studs around the saved spawn spot
+	-- somewhere else. HOME_R must be arena-sized or standing next to a living boss still reads "Not spawned".
+	local HOME_R = 220 -- studs around the saved spawn spot
 	local function gated(idx)
 		return idx and BOSSES[idx].atHome and ST[idx].home ~= nil
 	end
 	local function atSpawn(rec)
 		if not gated(rec.idx) then return true end
-		if rec.homeOk then return true end
-		local p = pivotPos(rec.model)
-		if p and (p - ST[rec.idx].home).Magnitude <= HOME_R then
-			rec.homeOk = true -- once accepted it stays accepted (the boss may chase you while fighting)
+		if rec.homeOk or rec.forced then
+			rec.homeOk = true
 			return true
+		end
+		local home = ST[rec.idx] and ST[rec.idx].home
+		local p = pivotPos(rec.model)
+		if p and home and (p - home).Magnitude <= HOME_R then
+			rec.homeOk = true -- stays accepted even if the boss chases you
+			return true
+		end
+		-- You are at the arena and this NPC is alive → treat as the real boss
+		local pp = rootPos()
+		if pp and home and (pp - home).Magnitude <= HOME_R then
+			local hp = 0
+			pcall(function() hp = rec.hum.Health end)
+			if hp > 0 then
+				rec.homeOk = true
+				return true
+			end
 		end
 		return false
 	end
@@ -11367,7 +11566,7 @@ xpcall(function()
 		st.aliveSince = nil
 	end
 
-	local function registerHumanoid(hum, forceIdx)
+	registerHumanoid = function(hum, forceIdx)
 		if not running then return end
 		if reg[hum] then
 			-- already known as a nameless big NPC, but we now know which boss it is
@@ -11404,12 +11603,18 @@ xpcall(function()
 		end
 		local mh = 0
 		pcall(function() mh = hum.MaxHealth end)
-		if idx and BOSSES[idx].minHP and mh < BOSSES[idx].minHP then idx = nil end
+		-- forceIdx from a spawn scan always wins; don't drop it on minHP
+		if not forceIdx and idx and BOSSES[idx].minHP and mh < BOSSES[idx].minHP then idx = nil end
 		if not idx and mh < BIG_HP then return end
 		local hp0 = 1
 		pcall(function() hp0 = hum.Health end)
 		if not idx and hp0 <= 0 then return end
-		local rec = { hum = hum, model = model, idx = idx, mh = mh, lastPos = pivotPos(model), stale = hp0 <= 0 }
+		local rec = {
+			hum = hum, model = model, idx = idx, mh = mh,
+			lastPos = pivotPos(model), stale = hp0 <= 0,
+			forced = forceIdx ~= nil, -- spawn-scan registration → skip strict atHome gate
+			homeOk = forceIdx ~= nil,
+		}
 		reg[hum] = rec
 		if idx then ST[idx].recs[hum] = rec else bigNpcs[hum] = rec end
 		rec.c1 = hum.AncestryChanged:Connect(function()
@@ -11420,16 +11625,17 @@ xpcall(function()
 
 	local wsConn = workspace.DescendantAdded:Connect(function(inst)
 		if inst.ClassName == "Humanoid" then
-			task.defer(function() pcall(registerHumanoid, inst) end)
+			-- register ASAP when a boss model streams in (lowest latency path)
+			task.spawn(function() pcall(registerHumanoid, inst) end)
 		end
 	end)
 
-	-- one gentle, time-sliced pass over containers only (never GetDescendants on the whole map)
+	-- Fast initial sweep of already-loaded humanoids (time-sliced, non-blocking)
 	task.spawn(function()
-		task.wait(4)
+		task.wait(1.2)
 		local queue, depthOf = { workspace }, { [workspace] = 0 }
 		local qi, visited, lastY = 1, 0, os.clock()
-		while running and qi <= #queue and visited < 30000 do
+		while running and qi <= #queue and visited < 40000 do
 			local inst = queue[qi]
 			qi = qi + 1
 			local d = depthOf[inst] or 0
@@ -11439,7 +11645,7 @@ xpcall(function()
 					local cn = c.ClassName
 					if cn == "Humanoid" then
 						pcall(registerHumanoid, c)
-					elseif (cn == "Model" or cn == "Folder") and d < 8 then
+					elseif (cn == "Model" or cn == "Folder") and d < 10 then
 						if not Players:GetPlayerFromCharacter(c) then
 							queue[#queue + 1] = c
 							depthOf[c] = d + 1
@@ -11448,82 +11654,206 @@ xpcall(function()
 				end
 			end
 			visited = visited + 1
-			if os.clock() - lastY > 0.002 then
+			if os.clock() - lastY > 0.003 then
 				task.wait()
 				lastY = os.clock()
 			end
 		end
-		scanDone = qi > #queue -- true only if the pass finished (not cut off by the size cap)
+		scanDone = qi > #queue
 		queue, depthOf = nil, nil
 	end)
 
-	-- ---------- far-away checking ----------
-	-- Asks the game to load the area around each saved boss spawn spot (up to DETECT_RANGE studs away),
-	-- so the boss can show ALIVE (or a real DEAD) long before you walk up to it.
+	-- ---------- map-wide boss detection (batched + priority) ----------
+	-- Priority: nearest / never-seen first. Batch stream several spawns, one wait, then scan all.
 	task.spawn(function()
-		task.wait(8)
+		task.wait(5)
 		while running do
-			local pp = rootPos()
-			if TRACK_FAR and pp and streamingOn() then
+			if not TRACK_FAR then
+				task.wait(4)
+			else
+				local now = os.time()
+				local pp = rootPos()
+				-- Build work list with priority score (lower = do sooner)
+				local work = {}
 				for i, st in ipairs(ST) do
-					if not running then break end
-					if st.home and not st.alive and (pp - st.home).Magnitude <= DETECT_RANGE
-						and os.time() - (st.farTry or 0) >= 8 then
-						st.farTry = os.time()
-						local ok = pcall(function() LocalPlayer:RequestStreamAroundAsync(st.home, 2) end)
-						if ok then
-							task.wait(1.3) -- let the boss register if it streamed in
-							if not st.alive then st.farCheckAt = os.time() end
+					local b = BOSSES[i]
+					if b and not b.noSpawn then
+						local pos = spawnPos(i)
+						if pos then
+							local elapsed = now - (st.farTry or 0)
+							local need
+							if st.alive then
+								need = elapsed >= RETRY_ALIVE
+							elseif st.everSeen or st.goneKind then
+								need = elapsed >= RETRY_DEAD
+							else
+								need = elapsed >= RETRY_NEVER
+							end
+							if need then
+								local dist = (pp and (pp - pos).Magnitude) or 1e9
+								local prio = dist
+								if not st.everSeen and not st.alive then prio = prio - 50000 end -- never-seen first
+								if st.alive then prio = prio + 100000 end -- keepalive last
+								work[#work + 1] = { i = i, pos = pos, prio = prio, st = st, b = b }
+							end
 						end
-						task.wait(0.5)
 					end
 				end
+				table.sort(work, function(a, b) return a.prio < b.prio end)
+
+				-- Process in batches: fire streams together, wait once, scan all
+				local wi = 1
+				while wi <= #work and running do
+					local batch = {}
+					for _ = 1, BATCH_SIZE do
+						if wi > #work then break end
+						batch[#batch + 1] = work[wi]
+						wi = wi + 1
+					end
+					if #batch == 0 then break end
+
+					for _, item in ipairs(batch) do
+						item.st.farTry = os.time()
+						if streamingOn() then
+							task.spawn(function()
+								pcall(function()
+									if LocalPlayer.RequestStreamAroundAsync then
+										LocalPlayer:RequestStreamAroundAsync(item.pos, 2)
+									end
+								end)
+							end)
+						end
+					end
+					task.wait(STREAM_WAIT)
+
+					for _, item in ipairs(batch) do
+						if not running then break end
+						local r = (item.b and item.b.near) or STREAM_RADIUS
+						local found = scanSpawnForBoss(item.i, item.pos, r)
+						if not found and not item.st.alive then
+							item.st.farCheckAt = os.time()
+						end
+					end
+					task.wait(0.08)
+				end
+				task.wait(PASS_GAP)
 			end
-			task.wait(3)
 		end
 	end)
 
-	-- ---------- spawn-spot fallback ----------
-	-- If you marked a boss's exact spawn and stand near it but the tracker still can not find it by name
-	-- (odd model name, boss sitting, lower max HP...), take the biggest NPC standing at that spot.
+	-- ---------- nearby spawn-spot fallback (fast) ----------
 	task.spawn(function()
-		task.wait(10)
+		task.wait(2)
 		while running do
 			local pp = rootPos()
 			if pp then
 				for i, b in ipairs(BOSSES) do
 					local st = ST[i]
-					if b.near and st.home and not st.alive and (pp - st.home).Magnitude <= math.min(DETECT_RANGE, 350) then
-						pcall(function()
-							local op = OverlapParams.new()
-							op.FilterType = Enum.RaycastFilterType.Exclude
-							local ex = {}
-							for _, plr in ipairs(Players:GetPlayers()) do
-								if plr.Character then ex[#ex + 1] = plr.Character end
-							end
-							op.FilterDescendantsInstances = ex
-							local best, bestMH = nil, 0
-							for _, part in ipairs(workspace:GetPartBoundsInRadius(st.home, b.near, op)) do
-								local m = part:FindFirstAncestorOfClass("Model")
-								local hum = m and m:FindFirstChildOfClass("Humanoid")
-								if hum and not Players:GetPlayerFromCharacter(m) then
-									local other = bossIndexFor(m.Name) or bossIndexFor(m.Name, true)
-									if not other or other == i then
-										if hum.MaxHealth > bestMH and hum.Health > 0 then best, bestMH = hum, hum.MaxHealth end
-									end
-								end
-							end
-							if best then registerHumanoid(best, i) end
-						end)
+					local pos = spawnPos(i)
+					-- When you are in the arena, scan aggressively so living bosses never read as "Not spawned"
+					local nearDist = (b and b.atHome) and 500 or 450
+					if pos and not st.alive and (pp - pos).Magnitude <= nearDist then
+						scanSpawnForBoss(i, pos, (b and b.near) or (b and b.atHome and 180) or STREAM_RADIUS)
 					end
 				end
 			end
-			task.wait(3)
+			task.wait(1.5)
 		end
 	end)
 
+	-- ---------- FORCE SCAN ALL (manual, ignores retry timers) ----------
+	local forceScanBusy = false
+	local forceScanStatus -- set later to the header status label (optional)
+	local refreshStates -- forward decl; assigned below
+	local updateBossUI -- forward decl; assigned below
+	local function forceScanAllBosses()
+		if forceScanBusy or not running then return false end
+		forceScanBusy = true
+		task.spawn(function()
+			local t0 = os.clock()
+			local checkedN = 0
+			local work = {}
+			for i, st in ipairs(ST) do
+				local b = BOSSES[i]
+				if b and not b.noSpawn then
+					local pos = spawnPos(i)
+					if pos then
+						work[#work + 1] = { i = i, pos = pos, st = st, b = b }
+					end
+				end
+			end
+			-- nearest first for faster useful results
+			local pp = rootPos()
+			if pp then
+				table.sort(work, function(a, b)
+					return (a.pos - pp).Magnitude < (b.pos - pp).Magnitude
+				end)
+			end
+			if forceScanStatus then
+				forceScanStatus.Text = "Scanning 0/" .. #work .. "…"
+			end
+			local wi = 1
+			while wi <= #work and running do
+				local batch = {}
+				for _ = 1, BATCH_SIZE do
+					if wi > #work then break end
+					batch[#batch + 1] = work[wi]
+					wi = wi + 1
+				end
+				if #batch == 0 then break end
+				-- Fire streams in parallel WITHOUT yielding this loop (RequestStreamAroundAsync can hang)
+				for _, item in ipairs(batch) do
+					item.st.farTry = os.time()
+					if streamingOn() then
+						task.spawn(function()
+							pcall(function()
+								if LocalPlayer.RequestStreamAroundAsync then
+									LocalPlayer:RequestStreamAroundAsync(item.pos, 2)
+								end
+							end)
+						end)
+					end
+				end
+				task.wait(STREAM_WAIT)
+				for _, item in ipairs(batch) do
+					if not running then break end
+					checkedN = checkedN + 1
+					if forceScanStatus then
+						forceScanStatus.Text = string.format("Scanning %d/%d…", checkedN, #work)
+					end
+					local r = (item.b and item.b.near) or STREAM_RADIUS
+					local found = scanSpawnForBoss(item.i, item.pos, r)
+					if not found and not item.st.alive then
+						-- one more try after a short beat (chunk may still be loading)
+						task.wait(0.15)
+						found = scanSpawnForBoss(item.i, item.pos, r)
+					end
+					if not found and not item.st.alive then
+						item.st.farCheckAt = os.time()
+					end
+				end
+				task.wait(0.05)
+			end
+			if refreshStates then pcall(refreshStates) end
+			if updateBossUI then pcall(updateBossUI) end
+			local aliveN = 0
+			for _, st in ipairs(ST) do if st.alive then aliveN = aliveN + 1 end end
+			local msg = string.format("Scan done · %d alive · %.1fs", aliveN, os.clock() - t0)
+			if forceScanStatus then forceScanStatus.Text = msg end
+			print("[DannyGui] " .. msg)
+			forceScanBusy = false
+			task.delay(4, function()
+				if forceScanStatus and not forceScanBusy then
+					forceScanStatus.Text = "Live status, timers & info - tap a boss"
+				end
+			end)
+		end)
+		return true
+	end
+	Settings.forceScanAllBosses = forceScanAllBosses
+
 	-- ---------- state refresh (every 0.5 s, cheap) ----------
-	local function refreshStates()
+	refreshStates = function()
 		local now = os.time()
 		local pp = rootPos()
 		for i, st in ipairs(ST) do
@@ -11634,6 +11964,13 @@ xpcall(function()
 				return { kind = "red", status = "Not spawned (whole map is loaded)",
 					timer = "Respawn: unknown (guides say 15-30 min)" }
 			end
+			-- Recent map-wide stream+scan found nothing at the spawn → treat as not spawned
+			if st.farCheckAt and now - st.farCheckAt <= 45 then
+				local d = pp and math.floor((pp - st.home).Magnitude + 0.5) or nil
+				return { kind = "red", status = "Not spawned - checked at its spawn spot",
+					timer = (d and ("Map-wide check from " .. d .. " studs away.\n") or "Map-wide spawn check.\n")
+						.. "Respawn: unknown (guides say 15-30 min)" }
+			end
 			if pp then
 				local d = (pp - st.home).Magnitude
 				local r = verifyRadius()
@@ -11641,25 +11978,21 @@ xpcall(function()
 					return { kind = "red", status = "Not spawned - nothing at its spawn spot",
 						timer = "You are in render range of its spawn spot.\nRespawn: unknown (guides say 15-30 min)" }
 				end
-				if st.farCheckAt and now - st.farCheckAt <= 12 and d <= DETECT_RANGE + 50 then
-					return { kind = "red", status = "Not spawned - checked at its spawn spot",
-						timer = "Checked from " .. math.floor(d) .. " studs away.\nRespawn: unknown (guides say 15-30 min)" }
-				end
 				if gk == "streamed" and st.lastSeenAlive then
-					return { kind = "grey", status = "Out of range",
-						timer = "Last seen alive " .. fmt(now - st.lastSeenAlive) .. " ago - can't tell since.\nGo within ~" .. math.floor(r) .. " studs of its spawn spot." }
+					return { kind = "grey", status = "Out of range (rechecking…)",
+						timer = "Last seen alive " .. fmt(now - st.lastSeenAlive) .. " ago.\nMap-wide stream will refresh this automatically." }
 				end
-				return { kind = "grey", status = "Unknown - too far to render",
-					timer = "Go within ~" .. math.floor(r) .. " studs of its spawn spot to check.\nGrey does not mean dead." }
+				return { kind = "grey", status = "Checking spawn (map-wide)…",
+					timer = "Streaming its spawn area from anywhere on the map.\nGrey does not mean dead — wait a few seconds." }
 			end
 		end
 
 		if gk == "streamed" and st.lastSeenAlive then
-			return { kind = "grey", status = "Out of range",
-				timer = "Last seen alive " .. fmt(now - st.lastSeenAlive) .. " ago - can't tell since.\nWalk back within render range to update." }
+			return { kind = "grey", status = "Out of range (rechecking…)",
+				timer = "Last seen alive " .. fmt(now - st.lastSeenAlive) .. " ago.\nMap-wide stream will refresh this automatically." }
 		end
-		return { kind = "grey", status = "Unknown - not seen yet",
-			timer = "Not loaded on your client (StreamingEnabled).\nGet within render range of it to check." }
+		return { kind = "grey", status = "Checking spawn (map-wide)…",
+			timer = "Streaming known boss spawns from anywhere on the map.\nWait a few seconds for the first pass." }
 	end
 
 	-- ====================== UI ======================
@@ -11736,13 +12069,43 @@ xpcall(function()
 
 	backButton(BossesPage).MouseButton1Click:Connect(function() showPage("home") end)
 
-	local head = mkText(BossesPage, "Bosses", UDim2.new(0, 16, 0, 44), UDim2.new(1, -32, 0, 28), 25, CREAM, FONT_S)
+	local head = mkText(BossesPage, "Bosses", UDim2.new(0, 16, 0, 44), UDim2.new(1, -120, 0, 28), 25, CREAM, FONT_S)
 	head.TextYAlignment = Enum.TextYAlignment.Center
 	head.TextStrokeTransparency = 0.6
 	head.TextStrokeColor3 = Color3.fromRGB(10, 10, 12)
+
+	-- SCAN ALL: force stream+scan every known boss spawn right now
+	local scanAllBtn = Instance.new("TextButton")
+	scanAllBtn.Name = "ScanAllBosses"
+	scanAllBtn.Size = UDim2.new(0, 88, 0, 26)
+	scanAllBtn.Position = UDim2.new(1, -104, 0, 45)
+	scanAllBtn.BackgroundColor3 = BTN
+	scanAllBtn.Text = "SCAN ALL"
+	scanAllBtn.TextColor3 = CREAM
+	scanAllBtn.Font = FONT_S
+	scanAllBtn.TextSize = 13
+	scanAllBtn.AutoButtonColor = false
+	scanAllBtn.Parent = BossesPage
+	addCorner(scanAllBtn, 5)
+	addStroke(scanAllBtn, SILVER_DIM, 1, 0.3)
+	addHover(scanAllBtn, BTN, BTN_HOVER)
+	scanAllBtn.MouseButton1Click:Connect(function()
+		if forceScanBusy then
+			scanAllBtn.Text = "BUSY…"
+			return
+		end
+		scanAllBtn.Text = "SCANNING"
+		forceScanAllBosses()
+		task.spawn(function()
+			while forceScanBusy do task.wait(0.2) end
+			scanAllBtn.Text = "SCAN ALL"
+		end)
+	end)
+
 	local desc = mkText(BossesPage, "Live status, timers & info - tap a boss", UDim2.new(0, 16, 0, 74), UDim2.new(1, -32, 0, 20), 14, Color3.fromRGB(255, 255, 255), FONT_N)
 	desc.TextYAlignment = Enum.TextYAlignment.Center
 	desc:SetAttribute("KeepText", true)
+	forceScanStatus = desc -- live progress text during force scan
 	addDivider(BossesPage, 98, 18)
 
 	local BossesScroll = Instance.new("ScrollingFrame")
@@ -11795,6 +12158,229 @@ xpcall(function()
 		end
 		local nl = mkText(card, note, UDim2.new(0, 14, 0, y), UDim2.new(1, -28, 0, nh), 13, Color3.fromRGB(190, 200, 210), FONT_N)
 		nl.TextWrapped = true
+	end
+
+	-- ---------- BOSS ALERTS: popup + per-boss ON/OFF, saved instantly ----------
+	do
+		local N = {}
+		Settings.BossNotify = N
+		local FILE = "DannyGui_BossNotify.json"
+		local data = Settings.readJson(FILE) or {}
+		if type(data.off) ~= "table" then data.off = {} end -- only bosses switched OFF are stored (default = ON)
+		local function save() Settings.writeJson(FILE, data) end
+
+		local parent = ScreenGui.Parent or game:GetService("CoreGui")
+		pcall(function()
+			local old = parent:FindFirstChild("DannyGui_BossAlerts")
+			if old then old:Destroy() end
+		end)
+		local gui = Instance.new("ScreenGui")
+		gui.Name = "DannyGui_BossAlerts"
+		gui.ResetOnSpawn = false
+		gui.DisplayOrder = 1000
+		gui.Parent = parent
+
+		local W = 330
+		local holder = Instance.new("Frame")
+		holder.BackgroundTransparency = 1
+		holder.AnchorPoint = Vector2.new(0.5, 0)
+		holder.Size = UDim2.new(0, W, 0, 0)
+		holder.AutomaticSize = Enum.AutomaticSize.Y
+		local pos = type(data.pos) == "table" and data.pos or {}
+		holder.Position = UDim2.new(tonumber(pos.x) or 0.5, 0, tonumber(pos.y) or 0.02, 0) -- top middle by default
+		holder.Parent = gui
+		local list = Instance.new("UIListLayout")
+		list.Padding = UDim.new(0, 8)
+		list.SortOrder = Enum.SortOrder.LayoutOrder
+		list.Parent = holder
+
+		-- hold and drag any popup to move them all; the spot is saved while you drag
+		local dragging, dragStart, startPos, lastSave = false, nil, nil, 0
+		local function pointer(i)
+			return i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch
+		end
+		local function storePos()
+			data.pos = { x = holder.Position.X.Scale, y = holder.Position.Y.Scale }
+			save()
+		end
+		local c1 = UserInputService.InputChanged:Connect(function(i)
+			if not dragging then return end
+			if i.UserInputType ~= Enum.UserInputType.MouseMovement and i.UserInputType ~= Enum.UserInputType.Touch then return end
+			local view = gui.AbsoluteSize
+			local d = i.Position - dragStart
+			local half = (W / 2) / view.X
+			holder.Position = UDim2.new(
+				math.clamp(startPos.X.Scale + d.X / view.X, half, math.max(half, 1 - half)), 0,
+				math.clamp(startPos.Y.Scale + d.Y / view.Y, 0, 0.88), 0)
+			if os.clock() - lastSave > 0.4 then lastSave = os.clock() storePos() end
+		end)
+		local c2 = UserInputService.InputEnded:Connect(function(i)
+			if dragging and pointer(i) then dragging = false storePos() end
+		end)
+
+		local order, live = 0, {}
+		function N.show(title, sub_)
+			order += 1
+			-- the same card the menu uses (gradient, borders, accent bar)
+			local t = createCard(66, order, holder)
+			t.Active = true
+			local scale = Instance.new("UIScale")
+			scale.Scale = 0.6
+			scale.Parent = t
+			TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+
+			local function text(str, x, y, w, h, size, color, font)
+				local l = Instance.new("TextLabel")
+				l.BackgroundTransparency = 1
+				l.Position = UDim2.new(0, x, 0, y)
+				l.Size = UDim2.new(1, w, 0, h)
+				l.Text = str
+				l.TextSize = size
+				l.TextColor3 = color
+				l.Font = font
+				l.TextXAlignment = Enum.TextXAlignment.Left
+				l.TextTruncate = Enum.TextTruncate.AtEnd
+				l.Parent = t
+				return l
+			end
+			text("👹", 10, 14, -W + 36, 34, 28, Color3.new(1, 1, 1), Enum.Font.SourceSansBold)
+			text(title, 54, 10, -88, 24, 20, Color3.fromRGB(240, 226, 200), Enum.Font.SourceSansBold)
+			text(sub_, 54, 35, -66, 18, 15, Color3.fromRGB(205, 215, 225), Enum.Font.SourceSans)
+
+			local bar = Instance.new("Frame")
+			bar.BorderSizePixel = 0
+			bar.BackgroundColor3 = Color3.fromRGB(105, 215, 255)
+			bar.Position = UDim2.new(0, 0, 1, -3)
+			bar.Size = UDim2.new(1, 0, 0, 3)
+			bar.Parent = t
+			TweenService:Create(bar, TweenInfo.new(8, Enum.EasingStyle.Linear), { Size = UDim2.new(0, 0, 0, 3) }):Play()
+
+			local x = Instance.new("TextButton")
+			x.BackgroundTransparency = 1
+			x.Position = UDim2.new(1, -30, 0, 6)
+			x.Size = UDim2.new(0, 24, 0, 24)
+			x.Text = "✕"
+			x.TextSize = 15
+			x.TextColor3 = Color3.fromRGB(150, 150, 158)
+			x.Font = Enum.Font.SourceSansBold
+			x.Parent = t
+			x.MouseButton1Click:Connect(function() t:Destroy() end)
+
+			t.InputBegan:Connect(function(i)
+				if pointer(i) then dragging, dragStart, startPos = true, i.Position, holder.Position end
+			end)
+
+			-- follow whatever color / transparency / GUI Style the menu is using right now
+			pcall(function()
+				local SH = Settings.StyleHook
+				if SH and SH.on and type(SH.apply) == "function" then
+					local items = t:GetDescendants()
+					table.insert(items, 1, t)
+					SH.apply(items)
+				elseif type(Settings.themeSubtree) == "function" then
+					Settings.themeSubtree(t)
+				end
+			end)
+
+			table.insert(live, t)
+			while #live > 4 do table.remove(live, 1):Destroy() end
+			task.delay(8, function()
+				while dragging do task.wait(0.2) end
+				if not t.Parent then return end
+				local out = TweenService:Create(scale, TweenInfo.new(0.2), { Scale = 0 })
+				out:Play()
+				out.Completed:Wait()
+				t:Destroy()
+				local at = table.find(live, t)
+				if at then table.remove(live, at) end
+			end)
+		end
+
+		-- switch row on each boss card
+		function N.addRow(card, b)
+			local row = Instance.new("TextButton")
+			row.Position = UDim2.new(0, 14, 0, 158)
+			row.Size = UDim2.new(1, -28, 0, 30)
+			row.BackgroundColor3 = BTN
+			row.Text = ""
+			row.AutoButtonColor = false
+			row.Parent = card
+			addCorner(row, 5)
+			addStroke(row, Color3.fromRGB(150, 160, 170), 1, 0.5)
+			local label = mkText(row, "🔔  Alert when alive", UDim2.new(0, 10, 0, 0), UDim2.new(1, -70, 1, 0), 15, Color3.fromRGB(240, 226, 200), FONT_S)
+			label.TextYAlignment = Enum.TextYAlignment.Center
+			local track = Instance.new("Frame")
+			track.Position = UDim2.new(1, -54, 0, 5)
+			track.Size = UDim2.new(0, 46, 0, 20)
+			track.BorderSizePixel = 0
+			track.Parent = row
+			addCorner(track, 10)
+			mark(track)
+			local knob = Instance.new("Frame")
+			knob.Size = UDim2.new(0, 16, 0, 16)
+			knob.BackgroundColor3 = Color3.new(1, 1, 1)
+			knob.BorderSizePixel = 0
+			knob.Parent = track
+			addCorner(knob, 8)
+			mark(knob)
+			local function draw(time)
+				local on = not data.off[b.key]
+				tween(knob, time, { Position = UDim2.new(0, on and 28 or 2, 0, 2) })
+				tween(track, time, { BackgroundColor3 = on and Color3.fromRGB(70, 200, 110) or Color3.fromRGB(70, 74, 82) })
+				label.Text = on and "🔔  Alert when alive" or "🔕  Alert off"
+			end
+			row.MouseButton1Click:Connect(function()
+				data.off[b.key] = (not data.off[b.key]) or nil
+				save()
+				draw(0.2)
+			end)
+			draw(0)
+		end
+
+		-- alert once per spawn (walking out of range and back does not repeat it)
+		local told, toldAt = {}, {}
+		function N.check(states, bosses, classify)
+			for i, st in ipairs(states) do
+				local b = bosses[i]
+				if st.alive then
+					if not told[i] then
+						told[i] = true
+						if not data.off[b.key] and os.clock() - (toldAt[i] or -999) > 60 then
+							toldAt[i] = os.clock()
+							N.show(string.upper(b.name) .. " IS ALIVE!", "📍 " .. (b.loc or "Open the Bosses page"))
+						end
+					end
+				elseif told[i] then
+					local gone = st.goneKind == "died" or st.goneKind == "died_unknown" or st.goneKind == "despawned"
+					if gone or classify(i).kind == "red" then told[i] = false end
+				end
+			end
+		end
+
+		function N.stop()
+			c1:Disconnect()
+			c2:Disconnect()
+			gui:Destroy()
+		end
+
+		-- preview card at the top of the Bosses list
+		local card = createCard(92, 6, BossesScroll, true)
+		cardHead(card, "🔔  Boss Alerts")
+		local test = Instance.new("TextButton")
+		test.Position = UDim2.new(0, 14, 0, 46)
+		test.Size = UDim2.new(1, -28, 0, 32)
+		test.BackgroundColor3 = BTN
+		test.Text = "SHOW TEST ALERT (drag it to move)"
+		test.TextColor3 = Color3.fromRGB(240, 226, 200)
+		test.Font = FONT_S
+		test.TextSize = 14
+		test.AutoButtonColor = false
+		test.Parent = card
+		addCorner(test, 5)
+		addHover(test, BTN, BTN_HOVER)
+		test.MouseButton1Click:Connect(function()
+			N.show("TAIROCK IS ALIVE!", "Test alert - hold and drag me anywhere")
+		end)
 	end
 
 	-- ---------- one card per boss ----------
@@ -11935,7 +12521,7 @@ xpcall(function()
 			addHover(bb, color, hover)
 			return bb
 		end
--- Layout: [ TP ] [ WP ] only — coords are global/permanent
+-- Layout: [ TP ] [ WP ] — coords come from GLOBAL_BOSS_TPS (works for every user)
 		local TP_POS = UDim2.new(0, 0, 0, 0)
 		local TP_SIZE = UDim2.new(0.50, -2, 0, 28)
 		local WP_POS = UDim2.new(0.50, 1, 0, 0)
@@ -12037,7 +12623,9 @@ xpcall(function()
 			c.setWp(true, true)
 		end)
 
-		-- apply GLOBAL / current TP+WP state to buttons
+		if Settings.BossNotify then pcall(Settings.BossNotify.addRow, card, b) end
+
+		-- apply GLOBAL TP+WP state to buttons
 		c.setTp(ST[i].tp ~= nil)
 		c.setWp(false, ST[i].wp ~= nil)
 		cards[i] = c
@@ -12078,7 +12666,7 @@ xpcall(function()
 		task.spawn(function()
 			for i, b in ipairs(BOSSES) do
 				pcall(buildBossCard, i, b)
-				if i % 2 == 0 then task.wait() end
+				task.wait()
 			end
 			-- theme applies to Farm/Home at load; bosses need a second pass after cards exist
 			task.wait(0.05)
@@ -12129,7 +12717,7 @@ xpcall(function()
 		end
 	end
 
-	local function updateBossUI()
+	updateBossUI = function()
 		for i, c in ipairs(cards) do
 			local r = classify(i)
 			if c.kind ~= r.kind then applyKind(c, r.kind) end
@@ -12256,19 +12844,22 @@ xpcall(function()
 			if ScreenGui.Parent then
 				seenGui = true
 			elseif seenGui then
+				if Settings.BossNotify then pcall(Settings.BossNotify.stop) end
 				break -- GUI was destroyed (re-executed)
 			end
 			pcall(refreshStates)
+			if Settings.BossNotify then pcall(Settings.BossNotify.check, ST, BOSSES, classify) end
 			if BossesPage.Visible then pcall(updateBossUI) end
 			tick = tick + 1
 			if tick % 4 == 0 then
 				pcall(function()
 					local n = 0
 					for _, st in ipairs(ST) do if st.alive then n = n + 1 end end
-					homeSub.Text = n > 0 and ("● " .. n .. " alive near you  •  " .. #BOSSES .. " tracked") or "Live status, timers & boss info"
+					homeSub.Text = n > 0 and ("● " .. n .. " alive  •  " .. #BOSSES .. " tracked") or "Live status, timers & boss info"
 				end)
 			end
-			task.wait(0.5)
+			-- faster UI tick while Bosses page is open so HP / alive flips feel instant
+			task.wait(BossesPage.Visible and 0.25 or 0.5)
 		end
 	end)
 
@@ -12281,10 +12872,12 @@ xpcall(function()
 			pcall(function() if rec.c1 then rec.c1:Disconnect() end end)
 			pcall(function() if rec.c2 then rec.c2:Disconnect() end end)
 		end
+		if Settings.BossNotify then pcall(Settings.BossNotify.stop) end
 		if prevStop then pcall(prevStop) end
 	end
 end, function(e) warn("[DannyGui] bosses error: " .. tostring(e)) end)
 
+task.wait() -- let a frame draw
 -- ====================== NPC QUESTS TRACKER (separate from Bosses) ======================
 -- Full list of known quest NPCs from community guides. Every card has WAYPOINT + SET TP.
 xpcall(function()
@@ -14066,13 +14659,787 @@ xpcall(function()
 end, function(e) warn("[DannyGui] npc quests error: " .. tostring(e)) end)
 
 
+task.wait() -- let a frame draw
+-- ====================== EVENTS PAGE (passive event finder) ======================
+task.wait()
+xpcall(function()
+(function()
+	local FILE = "DannyGui_Events.json"
+	local cfg = { corrupt = true, xmas = true, halloween = true, other = true, notify = true, line = true, beam = true, ring = true, tag = true, glow = true, color = 1 }
+	pcall(function()
+		if isfile(FILE) then
+			for k, v in pairs(HttpService:JSONDecode(readfile(FILE))) do
+				if type(cfg[k]) == type(v) or k == "portal" or k == "onsig" then cfg[k] = v end
+			end
+		end
+	end)
+	local function save() pcall(function() writefile(FILE, HttpService:JSONEncode(cfg)) end) end
+	cfg.other = false -- meteors removed from Events
+	cfg.corrupt, cfg.xmas, cfg.halloween = true, true, true -- always watching (not toggleable)
+
+	-- Permanent Celestial Portal for everyone (no Set Portal UI)
+	local GLOBAL_PORTAL = {
+		pos = Vector3.new(-1468.36, 46.61, -1704.49),
+		onKeys = {
+			"ParticleEmitter:Swirls15:Attachment",
+			"ParticleEmitter:Fancy Dissapearing Smoke:Attachment",
+			"ParticleEmitter:Basic Glowing Spec:Attachment",
+			"ParticleEmitter:Basic Blurry Spec:Attachment",
+			"ParticleEmitter:Swirls19:Attachment",
+			"ParticleEmitter:White void:Attachment",
+			"ParticleEmitter:Fancy Dissapearing Smoke:XmasPortal",
+			"ParticleEmitter:Galaxy Swirl:Attachment",
+			"ParticleEmitter:Overlayed swirl:Attachment",
+		},
+	}
+	if type(cfg.portal) ~= "table" or type(cfg.portal[1]) ~= "number" then
+		cfg.portal = { GLOBAL_PORTAL.pos.X, GLOBAL_PORTAL.pos.Y, GLOBAL_PORTAL.pos.Z, {} }
+	end
+	cfg.onsig = GLOBAL_PORTAL.onKeys
+
+	-- {word looked for, shown name, setting}
+	local KINDS = {
+		{ "corruptedpoint", "Corrupted Point", "corrupt" }, { "corruptpoint", "Corrupted Point", "corrupt" },
+		{ "presentpoint", "Present Point", "xmas" },
+		{ "halloweenpoint", "Halloween Point", "halloween" }, { "pumpkinpoint", "Halloween Point", "halloween" },
+		{ "celestialportal", "Celestial Portal", "portal" },
+	}
+	local COLORS = { corrupt = Color3.fromRGB(255, 80, 100), xmas = Color3.fromRGB(90, 210, 255),
+		halloween = Color3.fromRGB(255, 150, 40), other = Color3.fromRGB(190, 120, 255) }
+
+	local dead = false
+	local conns2, events, names = {}, {}, {}
+	local ignored = setmetatable({}, { __mode = "k" })
+	local fx = Instance.new("Folder")
+	fx.Name = "DannyEventWP"
+	fx.Parent = workspace.CurrentCamera or workspace
+	local me = Instance.new("Attachment")
+	me.Parent = workspace.Terrain
+
+	local FONT, FONT_B = Enum.Font.SourceSans, Enum.Font.SourceSansSemibold
+	local DIM = Color3.fromRGB(150, 150, 158)
+	local BTN, BTN_HOVER = Color3.fromRGB(45, 83, 103), Color3.fromRGB(66, 122, 148)
+	local BTN_RED, BTN_RED_HOVER = Color3.fromRGB(170, 45, 45), Color3.fromRGB(215, 65, 65)
+	local function mkLabel(parent, text, pos, size, ts, color, font)
+		local l = Instance.new("TextLabel")
+		l.BackgroundTransparency, l.Position, l.Size, l.Text = 1, pos, size, text
+		l.TextColor3, l.Font, l.TextSize = color or DIM, font or FONT, ts or 14
+		l.TextXAlignment, l.TextTruncate, l.Parent = Enum.TextXAlignment.Left, Enum.TextTruncate.AtEnd, parent
+		return l
+	end
+	local function mkButton(parent, text, pos, size, color, hover, ts)
+		local b = Instance.new("TextButton")
+		b.Size, b.Position, b.Text, b.BackgroundColor3 = size, pos, text, color or BTN
+		b.TextColor3, b.Font, b.TextSize, b.AutoButtonColor, b.Parent = CREAM, FONT_B, ts or 16, false, parent
+		addCorner(b, 5)
+		addStroke(b, SILVER_DIM, 1, 0.3)
+		addHover(b, color or BTN, hover or BTN_HOVER)
+		return b
+	end
+	local function cardHeader(card, text)
+		mkLabel(card, text, UDim2.new(0, 14, 0, 5), UDim2.new(1, -28, 0, 26), 19, CREAM, FONT_B)
+		local line = Instance.new("Frame")
+		line.Size, line.Position = UDim2.new(1, -28, 0, 1), UDim2.new(0, 14, 0, 33)
+		line.BackgroundColor3, line.BorderSizePixel, line.Parent = SILVER, 0, card
+		addFadeLine(line, 0)
+	end
+	local function mkRow(card, y, title, sub, onChange)
+		mkLabel(card, title, UDim2.new(0, 14, 0, y), UDim2.new(1, -90, 0, 18), 17, CREAM, FONT_B)
+		mkLabel(card, sub, UDim2.new(0, 14, 0, y + 18), UDim2.new(1, -90, 0, 16), 14, DIM, FONT)
+		local t = Instance.new("TextButton")
+		t.Size, t.Position, t.Text, t.AutoButtonColor = UDim2.new(0, 54, 0, 28), UDim2.new(1, -70, 0, y + 3), "", false
+		t.BackgroundColor3, t.Parent = Color3.fromRGB(88, 88, 94), card
+		addCorner(t, 14)
+		addStroke(t, Color3.fromRGB(88, 88, 94), 1.5, 0.5)
+		local k = Instance.new("Frame")
+		k.Size, k.Position, k.BackgroundColor3, k.Parent = UDim2.new(0, 22, 0, 22), UDim2.new(0, 3, 0.5, -11), WHITE, t
+		addCorner(k, 11)
+		local sw = { on = false }
+		function sw.set(v)
+			sw.on = v and true or false
+			setToggle(t, k, sw.on)
+			onChange(sw.on)
+		end
+		t.MouseButton1Click:Connect(function() sw.set(not sw.on) end)
+		return sw
+	end
+	local function mkStepper(card, y, title, list, getV, setV, fmt)
+		mkLabel(card, title, UDim2.new(0, 14, 0, y + 4), UDim2.new(1, -160, 0, 20), 16, DIM, FONT)
+		local minus = mkButton(card, "-", UDim2.new(1, -142, 0, y), UDim2.new(0, 32, 0, 28), nil, nil, 20)
+		local box = mkLabel(card, fmt(getV()), UDim2.new(1, -106, 0, y), UDim2.new(0, 56, 0, 28), 16, CREAM, FONT_B)
+		box.TextXAlignment = Enum.TextXAlignment.Center
+		local plus = mkButton(card, "+", UDim2.new(1, -46, 0, y), UDim2.new(0, 32, 0, 28), nil, nil, 20)
+		local function step(dir)
+			local i = table.find(list, getV()) or 1
+			setV(list[math.clamp(i + dir, 1, #list)])
+			box.Text = fmt(getV())
+		end
+		minus.MouseButton1Click:Connect(function() step(-1) end)
+		plus.MouseButton1Click:Connect(function() step(1) end)
+	end
+
+	local hits, portalEffects, setBtn
+	local lastPortal, lastStream, lastWord = 0, 0, "UNKNOWN"
+
+	-- ---------- page ----------
+	local page = Instance.new("Frame")
+	page.Name = "EventsPage"
+	page.Size = UDim2.new(1, 0, 1, 0)
+	page.Position = UDim2.new(1, 0, 0, 0)
+	page.BackgroundTransparency = 1
+	page.Visible = false
+	page.Parent = Pages
+	pageFrames.events = page
+	local back = mkButton(page, "‹  Back", UDim2.new(0, 16, 0, 14), UDim2.new(0, 74, 0, 24), nil, nil, 17)
+	back.MouseButton1Click:Connect(function() showPage("home") end)
+	local head = mkLabel(page, "EVENTS", UDim2.new(0, 16, 0, 44), UDim2.new(1, -32, 0, 28), 25, CREAM, FONT_B)
+	head.TextXAlignment = Enum.TextXAlignment.Center
+	local desc = mkLabel(page, "Corrupted · Christmas · Halloween", UDim2.new(0, 16, 0, 74), UDim2.new(1, -32, 0, 20), 14, CREAM, FONT)
+	desc.TextXAlignment = Enum.TextXAlignment.Center
+	addDivider(page, 98, 18)
+	local scroll = Instance.new("ScrollingFrame")
+	scroll.Name = "EventsScroll"
+	scroll.Size = UDim2.new(1, -28, 1, -114)
+	scroll.Position = UDim2.new(0, 14, 0, 106)
+	scroll.BackgroundTransparency = 1
+	scroll.BorderSizePixel = 0
+	scroll.ScrollBarThickness = 3
+	scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	scroll.Parent = page
+	local layout = Instance.new("UIListLayout")
+	layout.Padding = UDim.new(0, 7)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = scroll
+
+	local TYPES = { { "corrupt", "Corrupted", "☠" }, { "xmas", "Christmas", "🎁" },
+		{ "halloween", "Halloween", "🎃" } }
+	local PALETTE = { false, Color3.fromRGB(90, 210, 255), Color3.fromRGB(80, 255, 140),
+		Color3.fromRGB(255, 80, 160), Color3.fromRGB(255, 205, 60), Color3.fromRGB(255, 255, 255) }
+	local restyle = false
+	local function box(parent, pos, size, color, radius)
+		local f = Instance.new("Frame")
+		f.Position, f.Size, f.BackgroundColor3, f.BorderSizePixel, f.Parent = pos, size, color, 0, parent
+		f:SetAttribute("NoFade", true)
+		addCorner(f, radius or 10)
+		return f
+	end
+	local function shine(f, a, b)
+		local g = Instance.new("UIGradient")
+		g.Color, g.Rotation, g.Parent = ColorSequence.new(a, b), 25, f
+		f.BackgroundColor3 = WHITE
+		return g
+	end
+	local function center(l) l.TextXAlignment = Enum.TextXAlignment.Center return l end
+	local function clickArea(parent, fn)
+		local b = Instance.new("TextButton")
+		b.Size, b.BackgroundTransparency, b.Text, b.ZIndex, b.Parent = UDim2.new(1, 0, 1, 0), 1, "", 5, parent
+		b.MouseButton1Click:Connect(fn)
+	end
+
+	-- portal banner: ON / OFF
+	local hero = createCard(168, 1, scroll, true)
+	local sky = box(hero, UDim2.new(0, 6, 0, 6), UDim2.new(1, -12, 0, 84), WHITE)
+	local skyGrad = shine(sky, Color3.fromRGB(70, 30, 120), Color3.fromRGB(15, 30, 70))
+	local orb = box(sky, UDim2.new(0, 14, 0.5, -24), UDim2.new(0, 48, 0, 48), Color3.fromRGB(90, 90, 100), 24)
+	local halo = addStroke(orb, Color3.fromRGB(140, 140, 160), 3, 0.4)
+	center(mkLabel(orb, "🌌", UDim2.new(), UDim2.new(1, 0, 1, 0), 26, WHITE, FONT_B))
+	mkLabel(sky, "CELESTIAL PORTAL", UDim2.new(0, 76, 0, 12), UDim2.new(1, -84, 0, 18), 15, CREAM, FONT_B)
+	local state = mkLabel(sky, "CHECKING", UDim2.new(0, 76, 0, 30), UDim2.new(1, -84, 0, 30), 28, WHITE, Enum.Font.GothamBlack)
+	local hint = mkLabel(sky, "Looking...", UDim2.new(0, 76, 0, 62), UDim2.new(1, -84, 0, 16), 13, CREAM, FONT)
+
+	-- Set Portal removed: shared GLOBAL_PORTAL for all users
+	local portalInfo = mkLabel(hero, "Portal fixed for everyone · auto detects ON/OFF", UDim2.new(0, 10, 0, 96), UDim2.new(1, -20, 0, 28), 13, CREAM, FONT)
+	portalInfo.TextXAlignment = Enum.TextXAlignment.Center
+	local portalState = mkLabel(hero, "Detecting portal...", UDim2.new(0, 10, 0, 128), UDim2.new(1, -20, 0, 28), 15, Color3.fromRGB(90, 210, 255), FONT_B)
+	portalState.TextXAlignment = Enum.TextXAlignment.Center
+	portalState.Name = "PortalStateLabel"
+	cfg.portal = { GLOBAL_PORTAL.pos.X, GLOBAL_PORTAL.pos.Y, GLOBAL_PORTAL.pos.Z, {} }
+	cfg.onsig = GLOBAL_PORTAL.onKeys
+	save()
+
+	-- event tiles: one horizontal row (Corrupted · Christmas · Halloween)
+	local grid = createCard(100, 2, scroll, true)
+	local counts = {}
+	local nTypes = #TYPES
+	for i, t in ipairs(TYPES) do
+		local tile = box(grid, UDim2.new((i - 1) / nTypes, 6, 0, 10), UDim2.new(1 / nTypes, -10, 0, 80), WHITE)
+		local c = COLORS[t[1]]
+		shine(tile, c:Lerp(Color3.new(), 0.55), c:Lerp(Color3.new(), 0.85))
+		local stroke = addStroke(tile, c, 1.5, 0)
+		center(mkLabel(tile, t[3], UDim2.new(0, 2, 0, 4), UDim2.new(1, -4, 0, 26), 20, WHITE, FONT_B))
+		local n = center(mkLabel(tile, "0", UDim2.new(0, 2, 0, 28), UDim2.new(1, -4, 0, 22), 20, WHITE, Enum.Font.GothamBlack))
+		center(mkLabel(tile, t[2], UDim2.new(0, 2, 0, 50), UDim2.new(1, -4, 0, 14), 12, WHITE, FONT_B))
+		local on = center(mkLabel(tile, "", UDim2.new(0, 2, 0, 64), UDim2.new(1, -4, 0, 12), 11, CREAM, FONT))
+		-- always on — not clickable
+		cfg[t[1]] = true
+		on.Text = "● watching"
+		stroke.Transparency = 0
+		counts[t[1]] = n
+	end
+
+	-- ESP designer (theme-matched chips — same palette as main GUI buttons)
+	local style = createCard(174, 4, scroll, true)
+	cardHeader(style, "🎨  ESP Style")
+	local CHIP_ON = Color3.fromRGB(45, 83, 103)       -- matches BTN / panel accents
+	local CHIP_ON_GLOW = Color3.fromRGB(70, 160, 200) -- active cyan
+	local CHIP_OFF = Color3.fromRGB(28, 36, 48)       -- dim panel
+	local chips = { { "beam", "Sky Beam" }, { "line", "Path Line" }, { "ring", "Pulse Ring" },
+		{ "tag", "Name Tag" }, { "glow", "Glow" }, { "notify", "Alerts" } }
+	for i, c in ipairs(chips) do
+		local col, row = (i - 1) % 3, math.floor((i - 1) / 3)
+		local chip = box(style, UDim2.new(col / 3, 6, 0, 42 + row * 34), UDim2.new(1 / 3, -12, 0, 28), CHIP_OFF, 8)
+		local chipStroke = addStroke(chip, Color3.fromRGB(105, 205, 245), 1, 0.7)
+		local label = center(mkLabel(chip, c[2], UDim2.new(), UDim2.new(1, 0, 1, 0), 13, WHITE, FONT_B))
+		local function paint()
+			if cfg[c[1]] then
+				chip.BackgroundColor3 = CHIP_ON
+				chipStroke.Color = Color3.fromRGB(105, 205, 245)
+				chipStroke.Transparency = 0.25
+				label.TextTransparency = 0
+				label.TextColor3 = Color3.fromRGB(205, 235, 250)
+			else
+				chip.BackgroundColor3 = CHIP_OFF
+				chipStroke.Color = Color3.fromRGB(80, 95, 110)
+				chipStroke.Transparency = 0.55
+				label.TextTransparency = 0.35
+				label.TextColor3 = Color3.fromRGB(160, 170, 180)
+			end
+		end
+		clickArea(chip, function() cfg[c[1]] = not cfg[c[1]] restyle = true paint() save() end)
+		paint()
+	end
+	mkLabel(style, "Color  (🌈 = one per event)", UDim2.new(0, 14, 0, 114), UDim2.new(1, -20, 0, 16), 13, DIM, FONT)
+	local rings = {}
+	for i, col in ipairs(PALETTE) do
+		local dot = box(style, UDim2.new(0, 14 + (i - 1) * 38, 0, 134), UDim2.new(0, 28, 0, 28), col or WHITE, 14)
+		if not col then center(mkLabel(dot, "🌈", UDim2.new(), UDim2.new(1, 0, 1, 0), 16, WHITE, FONT_B)) dot.BackgroundColor3 = BTN end
+		rings[i] = addStroke(dot, WHITE, 3, cfg.color == i and 0 or 1)
+		clickArea(dot, function()
+			cfg.color, restyle = i, true
+			for k, r in ipairs(rings) do r.Transparency = k == i and 0 or 1 end
+			save()
+		end)
+	end
+
+	-- manual sweep (never runs by itself)
+	local sweep = createCard(70, 5, scroll, true)
+	local sweeping = false
+	local sweepBtn = mkButton(sweep, "🛰  Scan Whole Map (once)", UDim2.new(0, 14, 0, 10), UDim2.new(1, -28, 0, 32))
+	mkLabel(sweep, "May stutter while it loads far areas", UDim2.new(0, 16, 0, 47), UDim2.new(1, -30, 0, 16), 13, DIM, FONT)
+	sweepBtn.MouseButton1Click:Connect(function()
+		local list = Settings.CP and Settings.CP.DEFAULTS
+		if sweeping or not list then return end
+		sweeping = true
+		task.spawn(function()
+			for i, p in ipairs(list) do
+				if dead then return end
+				sweepBtn.Text = "Scanning " .. i .. " / " .. #list
+				pcall(function() LocalPlayer:RequestStreamAroundAsync(Vector3.new(p[2], p[3], p[4]), 3) end)
+				task.wait(2)
+			end
+			sweeping = false
+			sweepBtn.Text = "🛰  Scan Whole Map (once)"
+		end)
+	end)
+
+	local listCard = createCard(70, 3, scroll, true)
+	cardHeader(listCard, "📍  Live Events")
+	local empty = mkLabel(listCard, "Watching... nothing found yet", UDim2.new(0, 14, 0, 42), UDim2.new(1, -28, 0, 18), 14, DIM, FONT)
+
+	local function relayout()
+		empty.Visible = #events == 0
+		local n = {}
+		for i, e in ipairs(events) do
+			e.row.Position = UDim2.new(0, 10, 0, 40 + (i - 1) * 42)
+			n[e.key] = (n[e.key] or 0) + 1
+		end
+		for key, label in pairs(counts) do label.Text = tostring(n[key] or 0) end
+		listCard.Size = UDim2.new(1, 0, 0, math.max(70, 46 + #events * 42))
+	end
+
+	-- ---------- waypoint (same look as the Teleports page) ----------
+	local function makeWp(title, take, pos, color, obj)
+		local folder = Instance.new("Folder")
+		local flat = CFrame.Angles(0, 0, math.rad(90))
+		local function part(size, cf, col, tr, cyl)
+			local p = Instance.new("Part")
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+			p.Material, p.Color, p.Transparency = Enum.Material.Neon, col, tr
+			if cyl then p.Shape = Enum.PartType.Cylinder end
+			p.Size, p.CFrame, p.Parent = size, cf, folder
+			return p
+		end
+		local anchor = part(Vector3.new(1, 1, 1), CFrame.new(pos), color, 1)
+		local up = CFrame.new(pos + Vector3.new(0, 150, 0))
+		if cfg.beam then
+			part(Vector3.new(0.8, 300, 0.8), up, color, 0.4)
+			part(Vector3.new(0.3, 300, 0.3), up, WHITE, 0.1)
+		end
+		local ring = part(Vector3.new(0.3, 6, 6), CFrame.new(pos + Vector3.new(0, 0.3, 0)) * flat, color, 0.3, true)
+		local bb = Instance.new("BillboardGui")
+		bb.Adornee, bb.Size, bb.StudsOffset = anchor, UDim2.fromOffset(320, 92), Vector3.new(0, 12, 0)
+		bb.AlwaysOnTop, bb.MaxDistance, bb.Parent = true, math.huge, anchor
+		local function text(t, y, ts, col)
+			local l = mkLabel(bb, t, UDim2.fromOffset(0, y), UDim2.new(1, 0, 0, 22), ts, col, FONT_B)
+			l.TextXAlignment = Enum.TextXAlignment.Center
+			l.TextStrokeTransparency = 0.3
+			l.TextTruncate = Enum.TextTruncate.None -- never cut off with "..."
+			return l
+		end
+		text("▼", 0, 26, color)
+		text(title, 24, 20, WHITE)
+		text(take, 46, 17, color)
+		local dist = text("", 66, 16, WHITE)
+		local a1 = Instance.new("Attachment")
+		a1.Parent = anchor
+		local line = Instance.new("Beam")
+		line.Attachment0, line.Attachment1, line.FaceCamera, line.Segments = me, a1, true, 1
+		line.Color, line.LightEmission = ColorSequence.new(color), 1
+		line.Width0, line.Width1, line.Transparency = 0.35, 0.35, NumberSequence.new(0.35)
+		line.Parent = anchor
+		ring.Transparency = cfg.ring and 0.3 or 1
+		line.Enabled, bb.Enabled = cfg.line, cfg.tag
+		if cfg.glow then
+			local h = Instance.new("Highlight")
+			h.Adornee, h.FillColor, h.OutlineColor, h.FillTransparency = obj, color, WHITE, 0.45
+			h.DepthMode, h.Parent = Enum.HighlightDepthMode.AlwaysOnTop, folder
+		end
+		folder.Parent = fx
+		return folder, dist, ring
+	end
+
+	-- ---------- celestial portal ----------
+	hits = 0
+	local function hasSpot() return type(cfg.portal) == "table" and type(cfg.portal[4]) == "table" end
+
+	-- counts glowing / moving effects around the portal (players are ignored)
+	function portalEffects(spot, wantList)
+		-- Light scan: only ParticleEmitter/Beam/Trail under parts near portal (no neon-part walk)
+		local count, parts, lines, done, keys = 0, 0, {}, {}, {}
+		local function look(o)
+			if done[o] then return end
+			done[o] = true
+			if (o:IsA("ParticleEmitter") or o:IsA("Beam") or o:IsA("Trail")) and o.Enabled ~= false then
+				count = count + 1
+				keys[o.ClassName .. ":" .. o.Name .. ":" .. (o.Parent and o.Parent.Name or "")] = true
+				if wantList then lines[#lines + 1] = o.ClassName .. "  " .. o:GetFullName() end
+			end
+		end
+		local ok, region = pcall(function()
+			return workspace:GetPartBoundsInRadius(spot, 45)
+		end)
+		if not ok or not region then
+			return 0, 0, "", keys
+		end
+		for _, p in ipairs(region) do
+			parts = parts + 1
+			for _, d in ipairs(p:GetDescendants()) do
+				look(d)
+			end
+		end
+		return count, parts, table.concat(lines, "\n"), keys
+	end
+
+	-- the message at the top of the screen
+	local function watchText(l)
+		if not l:IsA("TextLabel") or l:IsDescendantOf(ScreenGui) then return end
+		if l:GetFullName():lower():find("chat", 1, true) then return end
+		local function read()
+			local t = l.Text:lower()
+			if not (t:find("portal", 1, true) or t:find("celestial", 1, true)) then return end
+						pcall(function()
+				local effects = ""
+				if hasSpot() then
+					local _, _, list = portalEffects(Vector3.new(cfg.portal[1], cfg.portal[2], cfg.portal[3]), true)
+					effects = list
+				end
+				writefile("portal_message.txt", l.Text .. "\n" .. l:GetFullName() .. "\n" .. effects)
+			end)
+		end
+		conns2[#conns2 + 1] = l:GetPropertyChangedSignal("Text"):Connect(read)
+		read()
+	end
+	local pg = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	if pg then
+		conns2[#conns2 + 1] = pg.DescendantAdded:Connect(watchText)
+		task.spawn(function()
+			for i, d in ipairs(pg:GetDescendants()) do
+				watchText(d)
+				if i % 200 == 0 then task.wait() end
+			end
+		end)
+	end
+
+	-- ---------- events ----------
+	local function posOfObj(o)
+		if o:IsA("BasePart") then return o.Position end
+		local p = o:FindFirstChildWhichIsA("BasePart", true)
+		return p and p.Position
+	end
+	local function visible(o)
+		if o:IsA("BasePart") and o.Transparency < 1 then return true end
+		for _, p in ipairs(o:GetDescendants()) do
+			if p:IsA("BasePart") and p.Transparency < 1 then return true end
+		end
+		return false
+	end
+	local function remove(i)
+		local e = events[i]
+		if e.folder then e.folder:Destroy() end
+		e.row:Destroy()
+		table.remove(events, i)
+		relayout()
+	end
+
+	local portals = setmetatable({}, { __mode = "k" })
+	local function add(kind, obj)
+		if kind[3] == "portal" then portals[obj] = true return end
+		if dead or ignored[obj] or not cfg[kind[3]] or not obj.Parent then return end
+		local pos = posOfObj(obj)
+		if not pos then return end
+		for _, e in ipairs(events) do
+			if e.obj == obj or obj:IsDescendantOf(e.obj) or (e.name == kind[2] and (e.pos - pos).Magnitude < 25) then return end
+		end
+		local e = { name = kind[2], key = kind[3], obj = obj, pos = pos, seen = visible(obj) }
+		local chakra = Settings.nearestChakra and Settings.nearestChakra(pos)
+		e.take = chakra and ("Take " .. chakra) or "No chakra point data"
+		e.row = Instance.new("Frame")
+		e.row.Size = UDim2.new(1, -20, 0, 38)
+		e.row.BackgroundTransparency = 1
+		e.row.Parent = listCard
+		e.title = mkLabel(e.row, e.name, UDim2.new(0, 4, 0, 0), UDim2.new(1, -44, 0, 19), 16, CREAM, FONT_B)
+		mkLabel(e.row, e.take, UDim2.new(0, 4, 0, 19), UDim2.new(1, -44, 0, 17), 14, DIM, FONT)
+		local strip = box(e.row, UDim2.new(0, -4, 0, 3), UDim2.new(0, 3, 0, 32), COLORS[e.key], 2)
+		local x = mkButton(e.row, "X", UDim2.new(1, -30, 0, 5), UDim2.new(0, 28, 0, 28), BTN_RED, BTN_RED_HOVER, 15)
+		x.MouseButton1Click:Connect(function()
+			ignored[e.obj] = true
+			local i = table.find(events, e)
+			if i then remove(i) end
+		end)
+		events[#events + 1] = e
+		relayout()
+		if cfg.notify then
+			pcall(function()
+				game:GetService("StarterGui"):SetCore("SendNotification", { Title = e.name .. " found", Text = e.take, Duration = 10 })
+			end)
+		end
+	end
+
+	local function kindOf(name)
+		local hit = names[name]
+		if hit == nil then
+			hit = false
+			local c = name:lower():gsub("[^%a]", "")
+			for _, k in ipairs(KINDS) do
+				if c:find(k[1], 1, true) then hit = k break end
+			end
+			names[name] = hit
+		end
+		return hit
+	end
+
+	local found = setmetatable({}, { __mode = "k" }) -- every event object ever seen
+	local function check(d)
+		if d:IsA("TextLabel") then
+			local sign = d:FindFirstAncestorWhichIsA("BillboardGui")
+			local k = sign and not d:IsDescendantOf(fx) and kindOf(d.Text)
+			local holder = k and (sign.Adornee or sign.Parent)
+			if holder then found[holder] = k end
+		elseif (d:IsA("BasePart") or d:IsA("Model")) and not d:IsDescendantOf(fx) then
+			local k = kindOf(d.Name)
+			if k then found[d] = k end
+		end
+	end
+	conns2[#conns2 + 1] = workspace.DescendantAdded:Connect(check)
+
+	-- first look at the map, a little each frame so nothing freezes
+	task.spawn(function()
+		task.wait(3)
+		local t = os.clock()
+		for i, d in ipairs(workspace:GetDescendants()) do
+			if dead then return end
+			check(d)
+			if i % 100 == 0 and os.clock() - t > 0.002 then
+				task.wait()
+				t = os.clock()
+			end
+		end
+	end)
+
+	local function stop()
+		if dead then return end
+		dead = true
+		for _, c in ipairs(conns2) do c:Disconnect() end
+		fx:Destroy()
+		me:Destroy()
+	end
+
+	task.spawn(function()
+		while not dead do
+			if Settings.stopped or (Settings.sawGui and ScreenGui.Parent == nil) then stop() break end
+			local char = LocalPlayer.Character
+			local root = char and char:FindFirstChild("HumanoidRootPart")
+			for obj, kind in pairs(found) do
+				if obj:IsDescendantOf(workspace) then
+					-- a finished (invisible) one is not added again until it shows up again
+					if ignored[obj] == false and visible(obj) then ignored[obj] = nil end
+					if ignored[obj] == nil then pcall(add, kind, obj) end
+				end
+			end
+			-- portal ON / OFF (throttled to stop lag spikes)
+			local word = lastWord
+			if os.clock() - lastPortal >= 4 then
+				lastPortal = os.clock()
+				if hasSpot() then
+					local spot = Vector3.new(cfg.portal[1], cfg.portal[2], cfg.portal[3])
+					if not lastStream then lastStream = 0 end
+					if os.clock() - lastStream >= 30 then
+						lastStream = os.clock()
+						task.defer(function()
+							pcall(function()
+								if LocalPlayer.RequestStreamAroundAsync then
+									LocalPlayer:RequestStreamAroundAsync(spot, 2)
+								end
+							end)
+						end)
+					end
+					local parts, keys = 0, {}
+					local ok, a, b, c, d = pcall(portalEffects, spot)
+					if ok then parts, keys = b or 0, d or {} end
+					if type(cfg.onsig) == "table" and #cfg.onsig > 0 then
+						local match = 0
+						for _, k in ipairs(cfg.onsig) do
+							if keys[k] then match = match + 1 end
+						end
+						local need = math.max(1, math.ceil(#cfg.onsig / 3))
+						if match >= need then
+							hits = hits + 1
+						else
+							hits = 0
+						end
+						if parts == 0 then
+							word, hits = "UNKNOWN", 0
+						elseif hits >= 2 then
+							word = "ON"
+						elseif match == 0 then
+							word = "OFF"
+						end
+						-- else keep lastWord (UNKNOWN/previous) — no flicker
+					end
+				end
+			end
+			lastWord = word
+			local lit = word == "ON"
+			if word == "ON" and state.Text ~= "ON" and cfg.notify then
+				pcall(function()
+					game:GetService("StarterGui"):SetCore("SendNotification", { Title = "Celestial Portal", Text = "The portal is ON", Duration = 10 })
+					if portalState then portalState.Text = "PORTAL: ON" portalState.TextColor3 = Color3.fromRGB(80, 255, 140) end
+				end)
+				save()
+			end
+			state.Text = word
+			portalState.Text = "PORTAL: " .. word
+			portalState.TextColor3 = lit and Color3.fromRGB(80, 255, 140) or Color3.fromRGB(90, 210, 255)
+			local c = lit and Color3.fromRGB(80, 255, 150) or (word == "OFF" and Color3.fromRGB(255, 80, 100) or Color3.fromRGB(150, 150, 165))
+			state.TextColor3, halo.Color, orb.BackgroundColor3 = c, c, c:Lerp(Color3.new(), 0.6)
+			hint.Text = not hasSpot() and "Portal position missing"
+				or (word == "UNKNOWN" and "Streaming portal area..." or (lit and "It is open right now" or "It is closed right now"))
+			if restyle then
+				restyle = false
+				for _, e in ipairs(events) do
+					if e.folder then e.folder:Destroy() e.folder = nil end
+				end
+			end
+			for i = #events, 1, -1 do
+				local e = events[i]
+				local d = root and (root.Position - e.pos).Magnitude
+				local gone
+				if e.obj:IsDescendantOf(workspace) then
+					local v = visible(e.obj)
+					gone = e.seen and not v
+					e.seen = e.seen or v
+				else
+					gone = d and d < 200
+				end
+				if not cfg[e.key] then
+					remove(i)
+				elseif gone then
+					ignored[e.obj] = false
+					remove(i)
+				else
+					if not e.folder then
+						e.folder, e.dist, e.ring = makeWp(e.name, e.take, e.pos, PALETTE[cfg.color] or COLORS[e.key], e.obj)
+					end
+					local studs = d and (math.floor(d) .. " studs") or ""
+					e.title.Text = e.name .. "  -  " .. studs
+					if e.folder then e.dist.Text = studs end
+				end
+			end
+			task.wait(0.75)
+		end
+	end)
+
+	-- Optimized Heartbeat: early-outs, slower ring pulse, no work when idle
+	local lastUI, lastRing, lastMe = 0, 0, 0
+	conns2[#conns2 + 1] = RunService.Heartbeat:Connect(function()
+		local t = os.clock()
+		local n = #events
+		local pageOn = page.Visible
+
+		-- Decorative UI only while Events page is open (~10 Hz)
+		if pageOn and (t - lastUI) >= 0.1 then
+			lastUI = t
+			skyGrad.Rotation = (t * 25) % 360
+			halo.Thickness = 3 + math.sin(t * 3) * 2
+		end
+
+		if n == 0 then return end
+
+		-- Path-line attachment: only if path line ESP is on (~6 Hz)
+		if cfg.line and (t - lastMe) >= 0.16 then
+			lastMe = t
+			local char = LocalPlayer.Character
+			local root = char and char:FindFirstChild("HumanoidRootPart")
+			if root then me.WorldPosition = root.Position end
+		end
+
+		-- Pulse rings: only if enabled, shared phase, ~8 Hz (was ~20 Hz)
+		if cfg.ring and (t - lastRing) >= 0.12 then
+			lastRing = t
+			local ph = (t * 0.7) % 1
+			local size = Vector3.new(0.3, 4 + ph * 16, 4 + ph * 16)
+			local tr = 0.15 + 0.85 * ph
+			for i = 1, n do
+				local e = events[i]
+				local ring = e.ring
+				if ring and e.folder then
+					ring.Size = size
+					ring.Transparency = tr
+				end
+			end
+		end
+	end)
+
+	-- ---------- home card, placed above QOL ----------
+	local feat = HomePage:FindFirstChild("HomeFeatures") or HomePage
+	local qol
+	for _, c in ipairs(feat:GetChildren()) do
+		if c:IsA("Frame") then
+			for _, l in ipairs(c:GetChildren()) do
+				if l:IsA("TextLabel") and l.Text == "QOL" then qol = c end
+			end
+		end
+	end
+	local y = qol and qol.Position.Y.Offset or 0
+	local bottom = y + 66
+	for _, c in ipairs(feat:GetChildren()) do
+		if c:IsA("Frame") and c.Size.Y.Offset == 60 and c.Position.Y.Offset >= y then
+			c.Position = UDim2.new(0, 16, 0, c.Position.Y.Offset + 66)
+			bottom = math.max(bottom, c.Position.Y.Offset + 60)
+		end
+	end
+	-- Match Fruit Summoning / Bosses / QOL home-row layout
+	local card = createCard(60, 2, feat, true)
+	card.Position = UDim2.new(0, 16, 0, y)
+	card.Size = UDim2.new(1, -32, 0, 60)
+	local cardStroke = card:FindFirstChildOfClass("UIStroke")
+
+	local slot = Instance.new("Frame")
+	slot.Size = UDim2.new(0, 50, 0, 50)
+	slot.Position = UDim2.new(0, 14, 0.5, -25)
+	slot.BackgroundColor3 = Color3.fromRGB(18, 30, 40)
+	slot.BorderSizePixel = 0
+	slot.Parent = card
+	addCorner(slot, 6)
+	mark(addStroke(slot, WHITE, 1.2, 0.5))
+
+	local icon = Instance.new("TextLabel")
+	icon.Size = UDim2.new(1, 0, 1, 0)
+	icon.BackgroundTransparency = 1
+	icon.Text = "🎉"
+	icon.TextSize = 26
+	icon.Parent = slot
+
+	local title = Instance.new("TextLabel")
+	title.Size = UDim2.new(1, -120, 0, 24)
+	title.Position = UDim2.new(0, 76, 0, 7)
+	title.BackgroundTransparency = 1
+	title.Text = "Events"
+	title.TextColor3 = CREAM
+	title.Font = Enum.Font.SourceSansSemibold
+	title.TextSize = 19
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	title.Parent = card
+
+	local sub = Instance.new("TextLabel")
+	sub.Size = UDim2.new(1, -122, 0, 28)
+	sub.Position = UDim2.new(0, 76, 0, 29)
+	sub.BackgroundTransparency = 1
+	sub.Text = "Corrupted, Christmas & Halloween"
+	sub.TextColor3 = Color3.fromRGB(150, 150, 158)
+	sub.Font = Enum.Font.SourceSans
+	sub.TextSize = 14
+	sub.TextWrapped = true
+	sub.TextXAlignment = Enum.TextXAlignment.Left
+	sub.TextYAlignment = Enum.TextYAlignment.Top
+	sub.Parent = card
+
+	local arrow = Instance.new("TextLabel")
+	arrow.Size = UDim2.new(0, 24, 1, 0)
+	arrow.Position = UDim2.new(1, -34, 0, 0)
+	arrow.BackgroundTransparency = 1
+	arrow.Text = "›"
+	arrow.TextColor3 = CREAM
+	arrow.Font = Enum.Font.SourceSansBold
+	arrow.TextSize = 34
+	arrow.Parent = card
+
+	local open = Instance.new("TextButton")
+	open.Size = UDim2.new(1, 0, 1, 0)
+	open.BackgroundTransparency = 1
+	open.Text = ""
+	open.AutoButtonColor = false
+	open.Parent = card
+	open.MouseEnter:Connect(function()
+		if cardStroke then tween(cardStroke, 0.2, {Thickness = 2, Transparency = 0.12}) end
+		tween(arrow, 0.2, {Position = UDim2.new(1, -29, 0, 0)})
+	end)
+	open.MouseLeave:Connect(function()
+		if cardStroke then tween(cardStroke, 0.2, {Thickness = 1.2, Transparency = 0.55}) end
+		tween(arrow, 0.2, {Position = UDim2.new(1, -34, 0, 0)})
+	end)
+	open.MouseButton1Click:Connect(function() showPage("events") end)
+	if feat:IsA("ScrollingFrame") then feat.CanvasSize = UDim2.new(0, 0, 0, bottom + 10) end
+	relayout()
+
+	-- ---------- GUI SETTINGS: manual save button ----------
+	local gs = GUISettingsPage:FindFirstChild("GuiSettingsScroll", true)
+	if gs then
+		local sc = createCard(96, 0, gs, true)
+		cardHeader(sc, "💾  Save Settings")
+		local b = mkButton(sc, "Save All Settings", UDim2.new(0, 14, 0, 46), UDim2.new(1, -28, 0, 34))
+		b.MouseButton1Click:Connect(function()
+			Settings.lastText = nil -- write even if nothing changed
+			pcall(Settings.save)
+			save()
+			b.Text = Settings.lastText and "Saved ✓" or "Save failed - check F9"
+			task.delay(1.5, function() b.Text = "Save All Settings" end)
+		end)
+	end
+end)()
+end, function(e) warn("[DannyGui] events page: " .. tostring(e)) end)
+
+
+task.wait() -- let a frame draw
 -- ====================== HOME PAGE: SEARCH BAR ======================
 -- Type a word/letter -> matching features show up -> click one (or press Enter) to jump straight to it.
 xpcall(function()
-	local PAGE_TAGS = {farm = "Farm", qol = "QOL", teleportspectate = "View", teleports = "Teleports", guisettings = "GUI", bosses = "Bosses", npcquests = "Quests"}
+	local PAGE_TAGS = {events = "Events", farm = "Farm", qol = "QOL", teleportspectate = "View", teleports = "Teleports", guisettings = "GUI", bosses = "Bosses", npcquests = "Quests"}
 	-- {name, icon, page, card title to scroll to (nil = top of page), extra search keywords}
 	local ENTRIES = {
 		{"Fruit Summoning (AFK)", "🍎", "farm", nil, "farm afk fruit summon pick page"},
+		{"Events", "🎉", "events", nil, "event events corrupted point present christmas halloween meteor portal"},
 		{"QOL", "🛠", "qol", nil, "quality of life tools page"},
 		{"View Player/Spectate", "👁", "teleportspectate", nil, "teleport tp goto go to watch spectate view player page"},
 		{"GUI Settings", "🎨", "guisettings", nil, "gui settings theme look page"},
@@ -14116,6 +15483,7 @@ xpcall(function()
 		{"Cratos", "⚡", "bosses", "Cratos", "boss alive dead respawn tracker"},
 		{"Wooden Golem", "🪵", "bosses", "Wooden Golem", "boss wood golem alive dead respawn tracker"},
 		{"Hyuga Boss (Neji)", "👁️", "bosses", "Hyuga Boss (Neji)", "boss neji hyuga alive dead respawn tracker"},
+		{"Gaara Boss", "🏜️", "bosses", "Gaara Boss", "boss gaara sand desert maze gourd armor alive dead respawn tracker"},
 		{"Haku Boss", "❄️", "bosses", "Haku Boss", "boss haku alive dead respawn tracker"},
 		{"Lava Snake", "🐍", "bosses", "Lava Snake", "boss lava snake alive dead respawn tracker"},
 		{"The Ringed Samurai", "🗡️", "bosses", "The Ringed Samurai", "boss ringed samurai alive dead respawn tracker"},
@@ -14545,9 +15913,18 @@ end)
 -- on disk, so nothing depends on a button remembering to save. Also saves when you leave / teleport / close.
 do
 	task.defer(function() pcall(Settings.save) end)
+	local queued = false
+	UserInputService.InputEnded:Connect(function(i)
+		local t = i.UserInputType
+		if queued or Settings.stopped then return end
+		if t ~= Enum.UserInputType.MouseButton1 and t ~= Enum.UserInputType.Touch and t ~= Enum.UserInputType.Keyboard then return end
+		if t == Enum.UserInputType.Keyboard and not UserInputService:GetFocusedTextBox() and (i.KeyCode == Enum.KeyCode.W or i.KeyCode == Enum.KeyCode.A or i.KeyCode == Enum.KeyCode.S or i.KeyCode == Enum.KeyCode.D or i.KeyCode == Enum.KeyCode.Space) then return end
+		queued = true
+		task.delay(0.3, function() queued = false Settings.save() end)
+	end)
 	task.spawn(function()
 		while not Settings.stopped do
-			task.wait(2)
+			task.wait(3)
 			if ScreenGui.Parent == nil and Settings.sawGui then break end
 			if ScreenGui.Parent ~= nil then Settings.sawGui = true end
 			Settings.save()
