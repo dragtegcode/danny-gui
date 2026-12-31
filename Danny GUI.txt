@@ -120,6 +120,12 @@ Settings.writeJson = function(path, tbl)
 		if not ok or type(text) ~= "string" or text == "" then return end
 		local ge = (getgenv and getgenv()) or _G
 		ge._DannyGuiFiles = ge._DannyGuiFiles or {}
+		ge._DannyGuiWritten = ge._DannyGuiWritten or {} -- [nolag] what is already on disk
+		local isThere = isfile or ge.isfile
+		if ge._DannyGuiWritten[path] == text and isThere and isThere(path) then
+			wrote = true
+			return
+		end
 		ge._DannyGuiFiles[path] = text
 		wrote = true
 		local wf = writefile or (ge and (ge.writefile or ge.writefileasync))
@@ -132,7 +138,7 @@ Settings.writeJson = function(path, tbl)
 					if type(old) == "string" and old ~= "" and old ~= text then pcall(wf, path .. ".bak", old) end
 				end
 			end)
-			pcall(wf, path, text)
+			if pcall(wf, path, text) then ge._DannyGuiWritten[path] = text end
 		end
 	end)
 	return wrote
@@ -5473,7 +5479,12 @@ initTeleportSpectatePage = function()
 				end
 				local sig = table.concat(parts, "|")
 				-- full rebuild only if the list changed (or every ~15s so ranks still update)
-				if sig ~= lastSig or os.clock() - lastBuild > 15 then
+				local shown, node = true, matchScroll -- [nolag]
+				while node and node:IsA("GuiObject") do
+					if not node.Visible then shown = false break end
+					node = node.Parent
+				end
+				if shown and (sig ~= lastSig or os.clock() - lastBuild > 15) then
 					lastSig, lastBuild = sig, os.clock()
 					refreshMatches()
 				end
@@ -6183,7 +6194,7 @@ local function startFruitSystem(id)
 
 	addConnection = workspace.DescendantAdded:Connect(function(obj)
 		if not MacroActive then return end
-		if not (obj:IsA("BasePart") or obj:IsA("Model")) then return end -- [perf] same filter addFruit uses, without a defer per instance
+		if not (obj:IsA("BasePart") or obj:IsA("Model")) or not isFruit(obj) then return end -- [nolag] same filter addFruit uses
 		task.defer(function()
 			if addFruit(obj) then updateTracker() end
 		end)
@@ -6650,7 +6661,7 @@ local function setPlayerEsp(state)
 						end
 					end
 				end
-				task.wait(2.5)
+				task.wait(10) -- [nolag]
 			end
 		end)
 		task.spawn(function()
@@ -11107,7 +11118,7 @@ xpcall(function()
 	local DETECT_RANGE = 1e9 -- map-wide: stream/check every known boss spawn no matter where you are
 	local TRACK_FAR = true     -- set to false to turn the far-away checking off
 	local STREAM_RADIUS = 120  -- studs: after streaming a spawn, scan this radius for the boss model
-	local BATCH_SIZE = 2       -- stream this many boss spawns, then wait once and scan all
+	local BATCH_SIZE = 1       -- [nolag] one far area at a time (two at once caused spikes)
 	local STREAM_WAIT = 0.55   -- seconds to let a batched stream settle before scanning
 	local PASS_GAP = 2         -- seconds between full map-wide passes
 	-- Adaptive re-check intervals (seconds)
@@ -11117,6 +11128,19 @@ xpcall(function()
 	local RESPAWN_MIN, RESPAWN_MAX = 15 * 60, 30 * 60 -- guide estimate only (NOT game data)
 	local BIG_HP = 2000                                -- unknown NPCs with at least this MaxHealth show in "Big NPCs near you"
 	local SAVE_FILE = "DannyGui_BossTracker.json"
+	-- how far bosses are checked (saved to its own file, so it survives re-executing and server hops)
+	Settings.bossRange = { studs = 10000, max = false }
+	do
+		local saved = Settings.readJson("DannyGui_BossRange.json")
+		if type(saved) == "table" then
+			if tonumber(saved.studs) then Settings.bossRange.studs = math.clamp(tonumber(saved.studs), 500, 10000) end
+			Settings.bossRange.max = saved.max == true
+		end
+	end
+	Settings.bossInRange = function(pos, from)
+		local r = Settings.bossRange
+		return r.max or not from or (pos - from).Magnitude <= r.studs
+	end
 	-- ============================================================
 	-- GLOBAL BOSS TPS (shipped in the script = same for EVERY player)
 	-- Fill this table with coords from F9 printout, e.g.:
@@ -11335,9 +11359,16 @@ xpcall(function()
 		end)
 	end)
 	task.spawn(function()
+		local lastSig -- [nolag] only save when a position changed
 		while not Settings.stopped do
 			task.wait(8)
-			pcall(saveHomes)
+			local sig = {}
+			for n, st in ipairs(ST) do sig[n] = tostring(st.tp) .. tostring(st.wp) end
+			sig = table.concat(sig, ";")
+			if sig ~= lastSig then
+				lastSig = sig
+				pcall(saveHomes)
+			end
 		end
 	end)
 	-- GLOBAL_BOSS_TPS first (shared defaults). Personal DannyGui_BossTracker.json fills any gaps
@@ -11679,7 +11710,7 @@ xpcall(function()
 					local b = BOSSES[i]
 					if b and not b.noSpawn then
 						local pos = spawnPos(i)
-						if pos then
+						if pos and Settings.bossInRange(pos, pp) then
 							local elapsed = now - (st.farTry or 0)
 							local need
 							if st.alive then
@@ -11712,18 +11743,23 @@ xpcall(function()
 					end
 					if #batch == 0 then break end
 
+					local loading = 0
 					for _, item in ipairs(batch) do
 						item.st.farTry = os.time()
 						if streamingOn() then
+							loading = loading + 1
 							task.spawn(function()
 								pcall(function()
 									if LocalPlayer.RequestStreamAroundAsync then
 										LocalPlayer:RequestStreamAroundAsync(item.pos, 2)
 									end
 								end)
+								loading = loading - 1
 							end)
 						end
 					end
+					local asked = os.clock()
+					while loading > 0 and os.clock() - asked < 2.5 do task.wait(0.1) end
 					task.wait(STREAM_WAIT)
 
 					for _, item in ipairs(batch) do
@@ -11734,7 +11770,18 @@ xpcall(function()
 							item.st.farCheckAt = os.time()
 						end
 					end
-					task.wait(0.08)
+					do -- [nolag] 5s between far areas, faster on the Bosses page or before every boss was checked once
+						local node = Settings.bossesPage
+						while node and node:IsA("GuiObject") and node.Visible do node = node.Parent end
+						local looking = Settings.bossesPage ~= nil and not (node and node:IsA("GuiObject"))
+						local unchecked = false
+						for n, st in ipairs(ST) do
+							if BOSSES[n] and not BOSSES[n].noSpawn and spawnPos(n) and not st.farTry
+								and Settings.bossInRange(spawnPos(n), rootPos()) then unchecked = true break end
+						end
+						local untilTime = os.clock() + (unchecked and 0.1 or (looking and 0.5 or (Settings.bossRange.max and 1.5 or 5)))
+						while running and os.clock() < untilTime do task.wait(0.25) end
+					end
 				end
 				task.wait(PASS_GAP)
 			end
@@ -11965,7 +12012,11 @@ xpcall(function()
 					timer = "Respawn: unknown (guides say 15-30 min)" }
 			end
 			-- Recent map-wide stream+scan found nothing at the spawn → treat as not spawned
-			if st.farCheckAt and now - st.farCheckAt <= 45 then
+			if pp and not Settings.bossInRange(st.home, pp) and not (st.farCheckAt and now - st.farCheckAt <= 180) then
+				return { kind = "grey", status = "Outside your render range",
+					timer = "Raise the range or turn on MAX at the top of this page." }
+			end
+			if st.farCheckAt and now - st.farCheckAt <= 180 then
 				local d = pp and math.floor((pp - st.home).Magnitude + 0.5) or nil
 				return { kind = "red", status = "Not spawned - checked at its spawn spot",
 					timer = (d and ("Map-wide check from " .. d .. " studs away.\n") or "Map-wide spawn check.\n")
@@ -12065,6 +12116,7 @@ xpcall(function()
 	BossesPage.BorderSizePixel = 0
 	BossesPage.Visible = false
 	BossesPage.Parent = Pages
+	Settings.bossesPage = BossesPage -- [nolag]
 	pageFrames.bosses = BossesPage
 
 	backButton(BossesPage).MouseButton1Click:Connect(function() showPage("home") end)
@@ -12382,6 +12434,89 @@ xpcall(function()
 			N.show("TAIROCK IS ALIVE!", "Test alert - hold and drag me anywhere")
 		end)
 	end
+
+	-- ---------- render range card (top of the list) ----------
+	Settings.buildRangeCard = function() -- stored in Settings so this big section gets no new local
+		local r = Settings.bossRange
+		local card = createCard(170, 3, BossesScroll, true)
+		cardHead(card, "📡  Boss Render Distance")
+		local value = mkText(card, "", UDim2.new(0, 14, 0, 40), UDim2.new(1, -28, 0, 18), 15, CREAM, FONT_S)
+
+		local bar = Instance.new("TextButton")
+		bar.Position = UDim2.new(0, 14, 0, 64)
+		bar.Size = UDim2.new(1, -28, 0, 14)
+		bar.BackgroundColor3 = CHIP_BG
+		bar.Text = ""
+		bar.AutoButtonColor = false
+		bar.Parent = card
+		addCorner(bar, 7)
+		local fill = Instance.new("Frame")
+		fill.BackgroundColor3 = BTN_HOVER
+		fill.BorderSizePixel = 0
+		fill.Parent = bar
+		addCorner(fill, 7)
+
+		local maxBtn = Instance.new("TextButton")
+		maxBtn.Position = UDim2.new(0, 14, 0, 86)
+		maxBtn.Size = UDim2.new(1, -28, 0, 30)
+		maxBtn.TextColor3 = CREAM
+		maxBtn.Font = FONT_S
+		maxBtn.TextSize = 15
+		maxBtn.AutoButtonColor = false
+		maxBtn.Parent = card
+		addCorner(maxBtn, 5)
+
+		local warning = mkText(card, "MAX checks every boss on the map and checks them faster. It might give you lag spikes. Your choice is saved.",
+			UDim2.new(0, 14, 0, 122), UDim2.new(1, -28, 0, 40), 13, DIMC, FONT_N)
+		warning.TextWrapped = true
+		warning.TextTruncate = Enum.TextTruncate.None
+
+		local function show()
+			value.Text = r.max and "Range: MAX (every boss)" or ("Range: " .. r.studs .. " studs from you")
+			fill.Size = UDim2.new(r.max and 1 or (r.studs - 500) / 9500, 0, 1, 0)
+			maxBtn.Text = r.max and "MAX: ON" or "MAX: OFF"
+			maxBtn.BackgroundColor3 = r.max and BTN_RED or BTN
+		end
+		local function keep()
+			Settings.writeJson("DannyGui_BossRange.json", { studs = r.studs, max = r.max })
+		end
+		local function setFrom(x)
+			local p = math.clamp((x - bar.AbsolutePosition.X) / math.max(bar.AbsoluteSize.X, 1), 0, 1)
+			r.studs = 500 + math.floor(p * 9500 / 500 + 0.5) * 500
+			r.max = false
+			show()
+		end
+		local function pointer(i)
+			return i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch
+		end
+		local dragging = false
+		bar.InputBegan:Connect(function(i)
+			if pointer(i) then
+				dragging = true
+				BossesScroll.ScrollingEnabled = false
+				setFrom(i.Position.X)
+			end
+		end)
+		UserInputService.InputChanged:Connect(function(i)
+			if dragging and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+				setFrom(i.Position.X)
+			end
+		end)
+		UserInputService.InputEnded:Connect(function(i)
+			if dragging and pointer(i) then
+				dragging = false
+				BossesScroll.ScrollingEnabled = true
+				keep()
+			end
+		end)
+		maxBtn.MouseButton1Click:Connect(function()
+			r.max = not r.max
+			show()
+			keep()
+		end)
+		show()
+	end
+	Settings.buildRangeCard()
 
 	-- ---------- one card per boss ----------
 	local cards = {}
@@ -15151,16 +15286,41 @@ xpcall(function()
 			if k then found[d] = k end
 		end
 	end
-	conns2[#conns2 + 1] = workspace.DescendantAdded:Connect(check)
+	-- [nolag] when an area loads, thousands of objects arrive at once: check them a little per frame
+	local queue, head, tail = {}, 1, 0
+	conns2[#conns2 + 1] = workspace.DescendantAdded:Connect(function(d)
+		tail = tail + 1
+		queue[tail] = d
+	end)
+	task.spawn(function()
+		while not dead do
+			local t0 = os.clock()
+			while head <= tail and os.clock() - t0 < 0.001 do
+				local d = queue[head]
+				queue[head] = nil
+				head = head + 1
+				pcall(check, d)
+			end
+			if head > tail then queue, head, tail = {}, 1, 0 end
+			task.wait()
+		end
+	end)
 
 	-- first look at the map, a little each frame so nothing freezes
 	task.spawn(function()
 		task.wait(3)
+		local stack, top = { workspace }, 1 -- [nolag] walk the tree instead of building one huge list
 		local t = os.clock()
-		for i, d in ipairs(workspace:GetDescendants()) do
-			if dead then return end
-			check(d)
-			if i % 100 == 0 and os.clock() - t > 0.002 then
+		while top > 0 and not dead do
+			local inst = stack[top]
+			stack[top] = nil
+			top = top - 1
+			for _, child in ipairs(inst:GetChildren()) do
+				check(child)
+				top = top + 1
+				stack[top] = child
+			end
+			if os.clock() - t > 0.002 then
 				task.wait()
 				t = os.clock()
 			end
@@ -15194,7 +15354,7 @@ xpcall(function()
 				if hasSpot() then
 					local spot = Vector3.new(cfg.portal[1], cfg.portal[2], cfg.portal[3])
 					if not lastStream then lastStream = 0 end
-					if os.clock() - lastStream >= 30 then
+					if os.clock() - lastStream >= 90 then -- [nolag]
 						lastStream = os.clock()
 						task.defer(function()
 							pcall(function()
